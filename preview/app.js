@@ -420,7 +420,7 @@ function openDownloadModal(platform) {
             <!-- Option 1: PWA (Recommended) -->
             <div class="modal-option-box highlight">
                 <div class="modal-option-header">
-                    <strong style="color: #fff; font-size: 1.05rem;">⚡ Option 1: Add to Home Screen (Recommended)</strong>
+                    <strong style="color: #fff; font-size: 1.05rem;">⚡ Add to Home Screen</strong>
                     <span class="modal-option-badge">1-Click Install</span>
                 </div>
                 <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
@@ -434,20 +434,6 @@ function openDownloadModal(platform) {
                 </div>
                 <a href="/app/" class="modal-download-btn">
                     🚀 Launch Web App in Safari ➔
-                </a>
-            </div>
-
-            <!-- Option 2: Native IPA Bundle -->
-            <div class="modal-option-box">
-                <div class="modal-option-header">
-                    <strong style="color: #fff; font-size: 0.95rem;">📦 Option 2: Sideload IPA Bundle</strong>
-                    <span style="font-size: 0.72rem; color: var(--text-muted);">AltStore / Xcode</span>
-                </div>
-                <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 8px;">
-                    Prebuilt <code>.IPA</code> binary for manual sideloading (e.g. via AltStore / TrollStore).
-                </p>
-                <a href="https://github.com/FRX132/E.O.M/releases/download/v2.0.3/E.O.M.ipa" class="modal-secondary-btn" download>
-                    📥 Download E.O.M.ipa (V2.0.3)
                 </a>
             </div>
         `;
