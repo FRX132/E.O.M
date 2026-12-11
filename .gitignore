@@ -3,6 +3,7 @@ node_modules/
 
 # Production build
 dist/
+vercel-site/
 release/
 mac/
 win-unpacked/

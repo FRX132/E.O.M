@@ -19,7 +19,8 @@
     "electron:build:mac": "npm run build && electron-builder --mac",
     "electron:build:win": "npm run build && electron-builder --win --x64",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:vercel": "npm run build && node scripts/build-vercel-site.js"
   },
   "dependencies": {
     "electron-updater": "^6.8.3",

@@ -1,11 +1,38 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "buildCommand": "npm run build && node scripts/build-vercel-site.js",
+  "outputDirectory": "vercel-site",
   "cleanUrls": false,
   "redirects": [
     {
       "source": "/app",
       "destination": "/app/",
+      "permanent": false
+    },
+    {
+      "source": "/download",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/download/",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/preview",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/preview/",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/documentary",
+      "destination": "/Documentary.html",
       "permanent": false
     }
   ],
@@ -17,90 +44,6 @@
     {
       "source": "/validate.php",
       "destination": "/api/validate"
-    },
-    {
-      "source": "/app/assets/(.*)",
-      "destination": "/assets/$1"
-    },
-    {
-      "source": "/app/sw.js",
-      "destination": "/sw.js"
-    },
-    {
-      "source": "/app/workbox-(.*)",
-      "destination": "/workbox-$1"
-    },
-    {
-      "source": "/app/manifest.webmanifest",
-      "destination": "/manifest.webmanifest"
-    },
-    {
-      "source": "/app/pwa-(.*)",
-      "destination": "/pwa-$1"
-    },
-    {
-      "source": "/app/favicon.(.*)",
-      "destination": "/favicon.$1"
-    },
-    {
-      "source": "/app/icons.svg",
-      "destination": "/icons.svg"
-    },
-    {
-      "source": "/app/apple-touch-icon.png",
-      "destination": "/apple-touch-icon.png"
-    },
-    {
-      "source": "/app/icon.png",
-      "destination": "/icon.png"
-    },
-    {
-      "source": "/app/icon-512.png",
-      "destination": "/icon-512.png"
-    },
-    {
-      "source": "/app/(.*)",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/",
-      "destination": "/preview/index.html"
-    },
-    {
-      "source": "/preview",
-      "destination": "/preview/index.html"
-    },
-    {
-      "source": "/preview/",
-      "destination": "/preview/index.html"
-    },
-    {
-      "source": "/Documentary.html",
-      "destination": "/preview/Documentary.html"
-    },
-    {
-      "source": "/documentary",
-      "destination": "/preview/Documentary.html"
-    },
-    {
-      "source": "/style.css",
-      "destination": "/preview/style.css"
-    },
-    {
-      "source": "/styles.css",
-      "destination": "/preview/styles.css"
-    },
-    {
-      "source": "/app.js",
-      "destination": "/preview/app.js"
-    },
-    {
-      "source": "/script.js",
-      "destination": "/preview/script.js"
-    },
-    {
-      "source": "/manifest.json",
-      "destination": "/preview/manifest.json"
     }
   ]
 }
