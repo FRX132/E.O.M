@@ -26,7 +26,6 @@ try {
     // Replace version numbers in file names like E.O.M-Setup-2.0.0.exe and E.O.M-2.0.0.dmg
     appJs = appJs.replace(/E\.O\.M-Setup-[\d.]+\.exe/g, `E.O.M-Setup-${version}.exe`);
     appJs = appJs.replace(/E\.O\.M-[\d.]+\.dmg/g, `E.O.M-${version}.dmg`);
-    appJs = appJs.replace(/Download E\.O\.M\.ipa \(V[\d.]+\)/gi, `Download E.O.M.ipa (V${version})`);
     appJs = appJs.replace(/Download E\.O\.M\.apk \(V[\d.]+\)/gi, `Download E.O.M.apk (V${version})`);
     appJs = appJs.replace(/Download E\.O\.M Setup [\d.]+\.exe/gi, `Download E.O.M Setup ${version}.exe`);
     appJs = appJs.replace(/Download E\.O\.M-[\d.]+\.dmg/gi, `Download E.O.M-${version}.dmg`);
