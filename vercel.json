@@ -2,7 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "cleanUrls": false,
-  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/app",
+      "destination": "/app/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -45,8 +51,12 @@
       "destination": "/apple-touch-icon.png"
     },
     {
-      "source": "/app",
-      "destination": "/index.html"
+      "source": "/app/icon.png",
+      "destination": "/icon.png"
+    },
+    {
+      "source": "/app/icon-512.png",
+      "destination": "/icon-512.png"
     },
     {
       "source": "/app/(.*)",
@@ -87,6 +97,10 @@
     {
       "source": "/script.js",
       "destination": "/preview/script.js"
+    },
+    {
+      "source": "/manifest.json",
+      "destination": "/preview/manifest.json"
     }
   ]
 }
