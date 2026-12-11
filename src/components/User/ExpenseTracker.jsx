@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useStore } from '../../store';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, ResponsiveContainer, Cell } from 'recharts';
+import { toLocalDateStr } from '../../services/dateUtils';
 
 const WalletIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
@@ -48,8 +49,6 @@ export default function ExpenseTracker() {
   const [editingLimit, setEditingLimit] = useState(null);
   const [tempLimit, setTempLimit] = useState('');
 
-  // --- Logic ---
-
   const addRow = () => {
     const newEntry = {
       id: Date.now(),
@@ -57,7 +56,7 @@ export default function ExpenseTracker() {
       amount: 0.00,
       category: financeSettings.categories[0] || 'Uncategorized',
       account: 'Personal',
-      date: new Date().toISOString().split('T')[0], // Use ISO for easier parsing
+      date: toLocalDateStr(), // Use ISO for easier parsing
       dueDate: '', // For bills
       recurrence: 'None'
     };
@@ -78,7 +77,6 @@ export default function ExpenseTracker() {
     setAssets(assets.map(a => {
       if (a.id === id) {
         const updated = { ...a, [field]: value };
-        // Auto-calculate change if amount is updated
         if (field === 'amount') {
           const initial = a.initialAmount !== undefined ? a.initialAmount : a.amount;
           const diff = value - initial;
@@ -107,7 +105,6 @@ export default function ExpenseTracker() {
     setFinanceSettings({ categories: financeSettings.categories.filter(c => c !== cat) });
   };
 
-  // --- Chart Data Logic ---
   const monthlyTotals = useMemo(() => {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const data = months.map(m => ({ name: m, amount: 0 }));
@@ -151,7 +148,6 @@ export default function ExpenseTracker() {
     return (assets || []).reduce((sum, a) => sum + (a.amount || 0), 0);
   }, [assets]);
 
-  // --- Filter Logic ---
   const filteredExpenses = useMemo(() => {
     return (expenses || []).filter(exp => {
       if (activeTab === 'All') return true;
@@ -178,9 +174,7 @@ export default function ExpenseTracker() {
         <p className="premium-subtitle">Advanced Capital & Resource Management</p>
       </div>
 
-      {/* --- Top Stats & Charts --- */}
       <div className="finance-stats-grid" style={{ marginBottom: '30px' }}>
-        {/* Budget Progress limits */}
         <div className="premium-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Adjustable Limits</h3>
@@ -264,7 +258,6 @@ export default function ExpenseTracker() {
           </div>
         </div>
 
-        {/* Yearly Bar Chart */}
         <div className="notion-block" style={{ padding: '20px', height: '200px', minHeight: '200px', minWidth: 0 }}>
           {isMounted && (
             <ResponsiveContainer width="100%" height="100%">
@@ -354,7 +347,6 @@ export default function ExpenseTracker() {
             </button>
           </div>
 
-          {/* Desktop Table View */}
           <div className="notion-table-wrapper desktop-only-table" style={{ overflowX: 'auto', padding: '0 20px 20px', minWidth: 0 }}>
             <table className="notion-table" style={{ minWidth: '1000px' }}>
               <thead>
@@ -391,7 +383,6 @@ export default function ExpenseTracker() {
             </table>
           </div>
 
-          {/* Mobile Cards View */}
           <div className="finance-mobile-cards mobile-only-cards">
             {filteredExpenses.map((expense) => (
               <MobileExpenseCard
@@ -433,7 +424,6 @@ export default function ExpenseTracker() {
               })}
             </div>
 
-            {/* Desktop Table View */}
             <div className="notion-table-wrapper desktop-only-table" style={{ overflowX: 'auto', minWidth: 0, marginBottom: '10px' }}>
               <table className="notion-table" style={{ minWidth: '600px' }}>
                 <thead>
@@ -460,7 +450,6 @@ export default function ExpenseTracker() {
               </table>
             </div>
 
-            {/* Mobile Cards View */}
             <div className="finance-mobile-cards mobile-only-cards">
               {assets.map((asset) => (
                 <MobileAssetCard
@@ -584,7 +573,6 @@ const ExpenseRow = React.memo(({ expense, categories, currency, updateRow, delet
   );
 });
 
-// Add display names for debugging
 ExpenseRow.displayName = 'ExpenseRow';
 
 const AssetRow = React.memo(({ asset, types, currency, updateAsset, deleteAsset }) => {

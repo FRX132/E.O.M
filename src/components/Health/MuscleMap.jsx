@@ -7,7 +7,6 @@ export default function MuscleMap({ onSelectMuscle, selectedMuscle }) {
   const profile = useStore(state => state.profile);
   const [view, setView] = useState('front'); // 'front' or 'back'
 
-  // Set gender based on profile, defaulting to male if 'Other' or undefined
   const [gender, setGender] = useState(() =>
     profile.gender?.toLowerCase() === 'female' ? 'female' : 'male'
   );
@@ -25,7 +24,6 @@ export default function MuscleMap({ onSelectMuscle, selectedMuscle }) {
   const MusclePath = ({ slug, paths, label }) => {
     const isSelected = selectedMuscle === slug;
 
-    // Flatten paths with their respective transforms
     const allPaths = [];
     if (paths.common) {
       allPaths.push(...paths.common.map(d => ({ d, transform: paths.transform?.common })));
@@ -68,9 +66,7 @@ export default function MuscleMap({ onSelectMuscle, selectedMuscle }) {
   return (
     <div className="muscle-map-container" style={{ position: 'relative', width: '100%', maxWidth: '800px', margin: '0 auto' }}>
 
-      {/* View & Gender Toggles */}
       <div className="anatomy-toggles-wrapper">
-        {/* Gender Toggle */}
         <div className="anatomy-toggle-pill-container">
           {['male', 'female'].map(g => (
             <button
@@ -83,7 +79,6 @@ export default function MuscleMap({ onSelectMuscle, selectedMuscle }) {
           ))}
         </div>
 
-        {/* View Toggle */}
         <div className="anatomy-toggle-pill-container">
           <button
             onClick={() => setView('front')}
@@ -96,7 +91,6 @@ export default function MuscleMap({ onSelectMuscle, selectedMuscle }) {
         </div>
       </div>
 
-      {/* The Map */}
       <div className="anatomy-svg-wrapper">
         <svg
           viewBox={gender === 'female'
@@ -115,7 +109,6 @@ export default function MuscleMap({ onSelectMuscle, selectedMuscle }) {
             </filter>
           </defs>
 
-          {/* Render Paths from JSON */}
           <g filter="url(#glow)">
             {(view === 'front' ? anatomyData.front : anatomyData.back).map((muscle) => (
               <MusclePath

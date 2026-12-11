@@ -1,0 +1,217 @@
+:root {
+  color-scheme: dark;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --focus-color: rgb(var(--primary-rgb, 212, 143, 72));
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv11"; /* Inter: single-storey a, calmer text */
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h1 {
+  line-height: 1.1;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Numbers that update or get compared should not jitter */
+.time-display,
+.stat-value,
+.notion-table td,
+.pnl,
+[class*="-amount"],
+[class*="-value"],
+[class*="xp-"] {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: rgba(var(--primary-rgb, 212, 143, 72), 0.35);
+  color: inherit;
+}
+
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-color) !important;
+  outline-offset: 2px !important;
+  box-shadow: none;
+}
+
+:where(input, select, textarea):focus-visible {
+  outline-offset: 0 !important;
+}
+
+.sidebar {
+  scrollbar-gutter: stable;
+}
+
+.nav-item {
+  position: relative;
+  gap: 0;
+  line-height: 1.3;
+}
+
+/* Active item: quiet tint + a clear accent bar instead of a boxed outline */
+.nav-item.active {
+  background: rgba(var(--primary-rgb), 0.1);
+  border-color: transparent;
+  color: var(--text-main);
+}
+
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+
+.nav-item.active .nav-icon {
+  color: var(--primary);
+}
+
+.nav-folder-header {
+  font-family: inherit;
+  letter-spacing: 0.06em;
+  background: transparent;
+  margin-bottom: 2px;
+}
+
+.nav-folder-header:hover {
+  background: var(--bg-card-alt);
+}
+
+.notion-block {
+  border-radius: var(--radius-lg);
+}
+
+/* Tables: header row reads as a header, rows breathe evenly */
+.notion-table th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.notion-table tr:last-child td {
+  border-bottom: none;
+}
+button:disabled,
+.btn:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Placeholder text: readable but clearly secondary */
+::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+/* Images never overflow their containers */
+img {
+  max-width: 100%;
+}
+
+/* The floating menu button sits over the cover; give it a solid, legible base */
+.sidebar-toggle {
+  background: color-mix(in srgb, var(--bg-card) 80%, transparent);
+  border-color: var(--border-color);
+}
+
+.sidebar-toggle:hover {
+  transform: none;
+}
+
+/* Clock follows the user's accent instead of a hard-coded blue */
+:root[data-theme="dark"] .clock-card {
+  background: linear-gradient(160deg, rgba(var(--primary-rgb), 0.08), rgba(0, 0, 0, 0.15));
+  border-color: var(--border-light);
+  box-shadow: none;
+}
+
+:root[data-theme="dark"] .time-display {
+  text-shadow: 0 0 28px rgba(var(--primary-rgb), 0.35);
+}
+
+.time-display {
+  letter-spacing: -0.02em;
+}
+
+.date-display {
+  letter-spacing: 0.12em;
+  font-size: 0.95rem;
+}
+
+/* Hero header: keep short phrases on one line, wrap between them */
+.hero-subtitle {
+  flex-wrap: wrap;
+  white-space: nowrap;
+  row-gap: 4px;
+}
+
+.hero-stats {
+  align-items: center;
+  gap: 28px;
+}
+
+.xp-overview-container {
+  min-width: 260px;
+}
+
+.xp-text-row {
+  gap: 12px;
+  white-space: nowrap;
+}
+
+/* Clock and calendar share a row: let both grow to the same height */
+.time-date-row .overview-card {
+  max-height: none;
+}
+
+/* Stats card header: title and view switcher wrap instead of overflowing */
+.stats-header-wrapper {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stats-mode-buttons {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .hero-subtitle {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

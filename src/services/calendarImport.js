@@ -16,7 +16,6 @@ const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', '
 
 const parseICSDate = (dateStr) => {
   if (!dateStr) return null;
-  // Handle forms: 20261012T090000Z, 20261012T090000, 20261012, TZID=...:20261012T090000
   const cleanStr = dateStr.includes(':') ? dateStr.split(':').pop() : dateStr;
   const match = cleanStr.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?Z?)?/);
   if (!match) return null;

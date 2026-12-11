@@ -1,9 +1,7 @@
-// Ranking System
 import { RANK_TIERS, calculateRank, calculateXpWithPerks, getRankByCode } from './services/rankingService';
 export { RANK_TIERS, calculateRank, calculateXpWithPerks, getRankByCode };
 
 export const SKILL_DEF = [
-  // --- CORE ROOT ---
   {
     id: 'core',
     name: 'Life Tree',
@@ -16,7 +14,6 @@ export const SKILL_DEF = [
     perk: 'Unlocks all five skill branch trunks'
   },
 
-  // --- HEALTH & VITALITY --- RL (Left Branch)
   {
     id: 'health',
     name: 'Health Mastery',
@@ -278,7 +275,6 @@ export const SKILL_DEF = [
     perk: '+45 Heat Therapy XP'
   },
 
-  // --- INTELLIGENCE & INTELLECT --- TB (Bottom Branch)
   {
     id: 'intel',
     name: 'Cognitive Architecture',
@@ -436,7 +432,6 @@ export const SKILL_DEF = [
     perk: '+40 Market Intel XP'
   },
 
-  // --- SPIRITUALITY & MINDSET --- BT (Top Branch)
   {
     id: 'spirit',
     name: 'Inner Sanctuary',
@@ -568,7 +563,6 @@ export const SKILL_DEF = [
     perk: '+30 Breathwork XP'
   },
 
-  // --- RELATIONSHIPS & SOCIAL --- LR (Right Branch, Top-Offset)
   {
     id: 'rel',
     name: 'Social Synergy',
@@ -700,7 +694,6 @@ export const SKILL_DEF = [
     perk: '+35 Empathy XP'
   },
 
-  // --- CAREER & AGENCY --- LR (Right Branch, Bottom-Offset)
   {
     id: 'agency',
     name: 'Sovereign Agency',
@@ -927,7 +920,6 @@ export const EXERCISE_DATABASE = {
   ]
 };
 
-// Home / Dashboard Layout Constants
 export const ALL_WIDGET_CONFIGS = [
   { key: 'timetable', label: "Today's Timetable", defaultTitle: "Today's Timetable", icon: '📅', color: '#14b8a6' },
   { key: 'habits', label: 'Daily Habits', defaultTitle: 'Daily Habits', icon: '✨', color: '#a855f7' },
@@ -973,5 +965,4 @@ export const LAYOUT_THEMES = [
   { id: 2, label: 'Glassmorphism', desc: 'Frosted acrylic panels with glass refraction' },
   { id: 3, label: 'Neo-Brutalism', desc: 'Bold dark outlines, vivid contrasts & sharp geometry' }
 ];
-
 

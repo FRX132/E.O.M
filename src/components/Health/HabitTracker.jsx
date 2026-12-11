@@ -3,6 +3,7 @@ import { useStore } from '../../store';
 import { SKILL_DEF } from '../../constants';
 import '../Styles/HabitTracker.css';
 import '../Styles/Timetable.css';
+import { toLocalDateStr } from '../../services/dateUtils';
 
 const PaletteIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
@@ -29,7 +30,6 @@ const ListIcon = () => (
   </svg>
 );
 
-// Calculate streak for a custom habit across days
 function calcStreak(days, habitId) {
   const sorted = [...days].sort((a, b) => b.id.localeCompare(a.id));
   let streak = 0;
@@ -41,7 +41,6 @@ function calcStreak(days, habitId) {
   return streak;
 }
 
-// Detail modal for a single habit
 function HabitDetailModal({ habit, days, onClose }) {
   const streak = calcStreak(days, habit.id);
   const allDone = days.filter(d => d.habits.find(h => h.id === habit.id && h.done));
@@ -213,14 +212,13 @@ export default function HabitTracker() {
   const [habitColor, setHabitColor] = useState('blue');
   const [habitRepeat, setHabitRepeat] = useState('Daily');
   const [habitWeekdays, setHabitWeekdays] = useState(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
-  const [habitStartDate, setHabitStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [habitStartDate, setHabitStartDate] = useState(toLocalDateStr());
   const [habitStreakGoal, setHabitStreakGoal] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [detailHabit, setDetailHabit] = useState(null);
 
-  const todayId = new Date().toISOString().split('T')[0];
+  const todayId = toLocalDateStr();
 
-  // Add a custom habit template to store
   const addCustomHabit = (name, notes, color, repeat, weekdays, startDate, streakGoal) => {
     const cleanName = name.trim();
     if (!cleanName) return;
@@ -232,13 +230,12 @@ export default function HabitTracker() {
       color,
       repeat,
       weekdays,
-      startDate: startDate || new Date().toISOString().split('T')[0],
+      startDate: startDate || toLocalDateStr(),
       streakGoal: streakGoal ? Number(streakGoal) : null,
       createdAt: new Date().toISOString()
     });
   };
 
-  // Remove a custom habit template from store
   const removeCustomHabit = (habitId) => {
     removeCustomHabitTemplate(habitId);
   };
@@ -498,7 +495,6 @@ export default function HabitTracker() {
         <p className="premium-subtitle">Build consistent habits. Track streaks. Stay accountable.</p>
       </div>
 
-      {/* Custom habit manager */}
       <div className="notion-block" style={{ marginBottom: 24 }}>
         <div className="notion-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>🎯 My Habits</span>
@@ -511,7 +507,7 @@ export default function HabitTracker() {
               setHabitColor('blue');
               setHabitRepeat('Daily');
               setHabitWeekdays(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
-              setHabitStartDate(new Date().toISOString().split('T')[0]);
+              setHabitStartDate(toLocalDateStr());
               setHabitStreakGoal('');
               setShowAddModal(true);
             }}
@@ -584,7 +580,6 @@ export default function HabitTracker() {
         </div>
       </div>
 
-      {/* Day cards */}
       <div className="notion-block">
         <div className="notion-header">📝 10-Day Tracker</div>
         <div className="habit-grid">

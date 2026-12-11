@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store';
 import { playCyberClick, isSoundEnabled, setSoundEnabled } from '../../services/soundService';
 import '../Styles/CommandPalette.css';
+import { toLocalDateStr } from '../../services/dateUtils';
 
 export default function CommandPalette({ isOpen, onClose }) {
   const navigate = useNavigate();
@@ -15,7 +16,6 @@ export default function CommandPalette({ isOpen, onClose }) {
   const setOverviewSettings = useStore(state => state.setOverviewSettings);
   const overviewSettings = useMemo(() => rawOverviewSettings || {}, [rawOverviewSettings]);
 
-  // Focus input on open
   useEffect(() => {
     if (isOpen) {
       const timer = setTimeout(() => {
@@ -29,7 +29,6 @@ export default function CommandPalette({ isOpen, onClose }) {
 
   const commands = useMemo(() => {
     const list = [
-      // Quick Navigation
       { category: 'Navigation', id: 'nav-overview', title: 'Home', subtitle: 'Main Command Center & Timetable', icon: '🏠', shortcut: 'G H', action: () => navigate('/') },
       { category: 'Navigation', id: 'nav-timetable', title: 'Timetable & Routine', subtitle: 'Daily schedule & time blocks', icon: '📅', shortcut: 'G T', action: () => navigate('/timetable') },
       { category: 'Navigation', id: 'nav-habits', title: 'Habit Tracker', subtitle: 'Daily discipline & streak system', icon: '✨', shortcut: 'G D', action: () => navigate('/habits') },
@@ -47,7 +46,6 @@ export default function CommandPalette({ isOpen, onClose }) {
       { category: 'Navigation', id: 'nav-skills', title: 'RPG Skill Tree', subtitle: 'Character development & stats', icon: '🛡️', shortcut: 'G K', action: () => navigate('/skills') },
       { category: 'Navigation', id: 'nav-profile', title: 'System Settings', subtitle: 'Profile, credentials & sync options', icon: '⚙️', shortcut: 'G P', action: () => navigate('/profile') },
 
-      // Quick Actions
       {
         category: 'Quick Actions',
         id: 'act-privacy',
@@ -121,7 +119,7 @@ export default function CommandPalette({ isOpen, onClose }) {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `EOM_Backup_${new Date().toISOString().split('T')[0]}.json`;
+          a.download = `EOM_Backup_${toLocalDateStr()}.json`;
           a.click();
           URL.revokeObjectURL(url);
           playCyberClick();
@@ -142,7 +140,6 @@ export default function CommandPalette({ isOpen, onClose }) {
     );
   }, [commands, query]);
 
-  // Handle keyboard arrows and Enter
   const handleKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -162,7 +159,6 @@ export default function CommandPalette({ isOpen, onClose }) {
     }
   };
 
-  // Scroll selected into view
   useEffect(() => {
     if (listRef.current) {
       const selectedEl = listRef.current.querySelector('.command-item.selected');

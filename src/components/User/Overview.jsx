@@ -1,15 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import '../Styles/Overview.css';
 import { useStore } from '../../store';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { calculateRank, SKILL_DEF, ALL_WIDGET_CONFIGS, DASHBOARD_PRESETS, DEFAULT_ORDER, LAYOUT_THEMES } from '../../constants';
 import { LIFE_RULES } from '../../data/lifeRules';
 import { fetchAllNewsArticles } from '../../services/newsService';
 import RankRoadmapModal from './RankRoadmapModal';
 import LifeBalanceRadar from '../UI/LifeBalanceRadar';
 import { playTimerAlarm } from '../../services/soundService';
+import { toLocalDateStr } from '../../services/dateUtils';
+import LiveClock from '../UI/LiveClock';
+import { useToday } from '../../hooks/useToday';
 
-// Default Quick Links for Launchpad
+const ExpensePieChart = React.lazy(() => import('../UI/ExpensePieChart'));
+
 const DEFAULT_QUICK_LINKS = [
   { id: '1', title: 'GitHub', url: 'https://github.com', icon: '🐙' },
   { id: '2', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '🤖' },
@@ -24,7 +27,6 @@ export default function Overview({ navigate }) {
     setIsMounted(true);
   }, []);
 
-  // Store Selectors
   const expenses = useStore(state => state.expenses) || [];
   const assets = useStore(state => state.assets) || [];
   const goals = useStore(state => state.goals) || { week: [], month: [], year: [] };
@@ -39,7 +41,6 @@ export default function Overview({ navigate }) {
   const overviewSettings = useStore(state => state.overviewSettings);
   const setOverviewSettings = useStore(state => state.setOverviewSettings);
 
-  // Timetable & Habits
   const timetableBlocks = useStore(state => state.timetableBlocks || []);
   const setTimetableBlocks = useStore(state => state.setTimetableBlocks);
   const habitsDays = useStore(state => state.habits || []);
@@ -50,7 +51,6 @@ export default function Overview({ navigate }) {
   const journal = useStore(state => state.journal || []);
   const setJournal = useStore(state => state.setJournal);
 
-  // Local Component States
   const [newReminderTitle, setNewReminderTitle] = useState('');
   const [overviewNews, setOverviewNews] = useState([]);
   const [selectedHabitPreview, setSelectedHabitPreview] = useState(null);
@@ -59,7 +59,6 @@ export default function Overview({ navigate }) {
   const [newLinkUrl, setNewLinkUrl] = useState('');
   const [newLinkIcon, setNewLinkIcon] = useState('🔗');
 
-  // Pomodoro Local State
   const [pomoMode, setPomoMode] = useState('focus'); // 'focus' (25m) | 'short' (5m) | 'long' (15m) | 'custom'
   const [customPomoMinutes, setCustomPomoMinutes] = useState(45);
   const [isEditingPomo, setIsEditingPomo] = useState(false);
@@ -67,11 +66,9 @@ export default function Overview({ navigate }) {
   const [pomoIsActive, setPomoIsActive] = useState(false);
   const [pomoSessions, setPomoSessions] = useState(0);
 
-  // Daily Mood Reflection State
   const [moodReflection, setMoodReflection] = useState('');
   const [isMoodReflectionSaved, setIsMoodReflectionSaved] = useState(false);
 
-  // Default Overview Settings Merged
   const settings = useMemo(() => {
     const defaultVisible = {
       clock: true, calendar: true, sync: true, timetable: true, habits: true,
@@ -108,7 +105,6 @@ export default function Overview({ navigate }) {
     };
   }, [overviewSettings]);
 
-  // Pomodoro countdown timer
   useEffect(() => {
     let interval = null;
     if (pomoIsActive && pomoSeconds > 0) {
@@ -149,7 +145,6 @@ export default function Overview({ navigate }) {
     }
   };
 
-  // Daily Mood to Journal synchronization
   const syncMoodToJournal = (selectedMood, note = '') => {
     const now = Date.now();
     const todayStr = new Date().toLocaleDateString();
@@ -191,8 +186,7 @@ export default function Overview({ navigate }) {
     setTimeout(() => setIsMoodReflectionSaved(false), 2500);
   };
 
-  // Clock & Calendar
-  const [time, setTime] = useState(new Date());
+  const time = useToday();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [clockStyle, setClockStyle] = useState(0); // 0: 24h with sec, 1: 24h minimal, 2: 12h AM/PM
   const [calendarStyle, setCalendarStyle] = useState(0); // 0: Month Grid, 1: Weekly Strip
@@ -201,25 +195,18 @@ export default function Overview({ navigate }) {
   const DEFAULT_HERO = "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?fm=jpg&fit=crop&q=80&w=2000";
 
   useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
     fetchAllNewsArticles().then(items => {
       if (items && items.length > 0) setOverviewNews(items.slice(0, 4));
     }).catch(() => {});
   }, []);
 
-  // Today's Day Name
   const todayDayName = useMemo(() => {
     const formatter = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
-    return formatter.format(new Date());
-  }, []);
+    return formatter.format(time);
+  }, [time]);
 
   const uniqueHabits = useMemo(() => customHabitTemplates, [customHabitTemplates]);
 
-  // Translate weekday to date string
   const getLocalDateOfWeekday = (targetDay) => {
     if (targetDay === 'Daily') {
       const today = new Date();
@@ -242,14 +229,12 @@ export default function Overview({ navigate }) {
     return `${ye}-${mo}-${da}`;
   };
 
-  // Today's Timetable Blocks
   const todayTimetableBlocks = useMemo(() => {
     return (timetableBlocks || [])
       .filter(b => b.day === todayDayName || b.day === 'Daily')
       .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
   }, [timetableBlocks, todayDayName]);
 
-  // Today's Reminders
   const todayReminders = useMemo(() => {
     return todayTimetableBlocks.filter(b => b.isReminder || b.category === 'reminder');
   }, [todayTimetableBlocks]);
@@ -269,7 +254,6 @@ export default function Overview({ navigate }) {
     ? Math.round((completedTodayBlocks / todayTimetableBlocks.length) * 100)
     : 0;
 
-  // Toggle timetable block completion
   const handleToggleBlockInOverview = (block, e) => {
     if (e) e.stopPropagation();
     if (block.habitId) {
@@ -293,8 +277,7 @@ export default function Overview({ navigate }) {
     }
   };
 
-  // Habit Calculations
-  const todayDateStr = new Date().toISOString().split('T')[0];
+  const todayDateStr = toLocalDateStr();
   const todayHabitDay = habitsDays.find(d => d.id === todayDateStr) || habitsDays[0];
   const todayHabitsList = todayHabitDay?.habits || [];
   const completedToday = todayHabitsList.filter(h => h && h.done).length;
@@ -344,7 +327,6 @@ export default function Overview({ navigate }) {
     }));
   };
 
-  // Finances & Net worth
   const monthlyTotal = expenses.reduce((sum, exp) => sum + (exp.amount || 0), 0);
   const totalWealth = assets.reduce((sum, a) => sum + (a.amount || 0), 0);
   const netWorth = totalWealth - monthlyTotal;
@@ -398,29 +380,19 @@ export default function Overview({ navigate }) {
     })
     .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
 
-  // Year Progress Logic
   const year = time.getFullYear();
   const isLeapYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
   const totalDays = isLeapYear ? 366 : 365;
   const start = new Date(year, 0, 0);
   const dayOfYear = Math.floor((time - start) / (1000 * 60 * 60 * 24));
-  const dots = Array.from({ length: totalDays }, (_, i) => i + 1);
+  const dots = useMemo(() => Array.from({ length: totalDays }, (_, i) => i + 1), [totalDays]);
 
-  // Time formatted values
-  const hours = time.getHours().toString().padStart(2, '0');
-  const minutes = time.getMinutes().toString().padStart(2, '0');
-  const seconds = time.getSeconds().toString().padStart(2, '0');
-  const hours12 = (time.getHours() % 12 || 12).toString().padStart(2, '0');
-  const ampm = time.getHours() >= 12 ? 'PM' : 'AM';
-  const displayHours = clockStyle === 2 ? hours12 : hours;
   const dateStr = time.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-  // Life Rule Selection
   const ruleIndex = dayOfYear % LIFE_RULES.length;
   const currentRule = LIFE_RULES[ruleIndex];
   const ruleNumber = ruleIndex + 1;
 
-  // Image Upload handler
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -440,7 +412,6 @@ export default function Overview({ navigate }) {
     setCurrentMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + offset, 1));
   };
 
-  // Add quick reminder
   const handleAddQuickReminder = (e) => {
     e.preventDefault();
     if (!newReminderTitle.trim()) return;
@@ -467,7 +438,6 @@ export default function Overview({ navigate }) {
     setNewReminderTitle('');
   };
 
-  // Add quick link
   const handleAddQuickLink = (e) => {
     e.preventDefault();
     if (!newLinkTitle.trim() || !newLinkUrl.trim()) return;
@@ -491,11 +461,9 @@ export default function Overview({ navigate }) {
     setOverviewSettings({ ...settings, quickLinks: updated });
   };
 
-  // Active preset filtering
   const currentPresetDef = DASHBOARD_PRESETS.find(p => p.id === settings.activePreset);
   const activeWidgetList = useMemo(() => {
     let order = settings.widgetOrder || DEFAULT_ORDER;
-    // ensure all widgets exist in order
     ALL_WIDGET_CONFIGS.forEach(w => {
       if (!order.includes(w.key)) order = [...order, w.key];
     });
@@ -509,7 +477,6 @@ export default function Overview({ navigate }) {
     });
   }, [settings.widgetOrder, settings.visibleWidgets, currentPresetDef]);
 
-  // Calendar renderer
   const renderCalendar = () => {
     const today = new Date();
     const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -585,7 +552,6 @@ export default function Overview({ navigate }) {
     );
   };
 
-  // INDIVIDUAL WIDGET RENDERERS
   const renderWidgetContent = (widgetKey) => {
     const size = settings.widgetSizes?.[widgetKey] || 'normal';
     const cardClass = `overview-card ${widgetKey}-card ${size === 'wide' ? 'span-2' : size === 'full' ? 'span-full' : ''}`;
@@ -718,7 +684,6 @@ export default function Overview({ navigate }) {
                 </button>
               </div>
 
-              {/* Custom minute entry & preset controls */}
               {(pomoMode === 'custom' || isEditingPomo) && (
                 <div style={{
                   display: 'flex',
@@ -799,7 +764,6 @@ export default function Overview({ navigate }) {
                     +5m
                   </button>
 
-                  {/* Quick Preset Chips */}
                   {[10, 30, 45, 60, 90].map((presetMins) => (
                     <button
                       key={presetMins}
@@ -928,16 +892,9 @@ export default function Overview({ navigate }) {
               </div>
               {isMounted && chartData.length > 0 && !settings.isPrivacyMode && (
                 <div className="finance-chart-container">
-                  <ResponsiveContainer width="100%" height={160} minWidth={0} minHeight={0}>
-                    <PieChart>
-                      <Pie data={chartData} cx="50%" cy="50%" innerRadius="60%" outerRadius="90%" paddingAngle={5} dataKey="value" stroke="none">
-                        {chartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(value) => `${currency}${value.toLocaleString()}`} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <Suspense fallback={<div style={{ height: 160 }} />}>
+                    <ExpensePieChart data={chartData} colors={COLORS} currency={currency} />
+                  </Suspense>
                 </div>
               )}
             </div>
@@ -1174,7 +1131,6 @@ export default function Overview({ navigate }) {
                 ))}
               </div>
 
-              {/* Connected Journal Reflection Note */}
               <div style={{
                 marginTop: '10px',
                 paddingTop: '8px',
@@ -1481,10 +1437,13 @@ export default function Overview({ navigate }) {
 
   return (
     <div className={`overview-container layout-theme-${settings.layout} accent-${settings.accentColor}`} style={{ position: 'relative' }}>
-      {/* Hero Section */}
       <div className={`overview-hero ${settings.heroStyle === 'compact' ? 'compact-hero' : settings.heroStyle === 'hidden' ? 'hidden-hero' : ''}`}>
         <div className="hero-cover">
-          <img src={profile.heroImage || DEFAULT_HERO} alt="User Profile Cover Banner" />
+          <img
+            src={profile.heroImage || DEFAULT_HERO}
+            alt=""
+            onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+          />
           <div className="hero-overlay"></div>
           <label className="change-cover-btn" style={{ opacity: 0.8, cursor: 'pointer' }}>
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
@@ -1561,17 +1520,15 @@ export default function Overview({ navigate }) {
         </div>
       </div>
 
-      {/* Sync / Stats Progress Widget with Window Modes */}
       {settings.visibleWidgets?.sync !== false && (
         <div className="premium-card" style={{ marginBottom: '20px', padding: 0 }}>
           <div className="notion-tabs" style={{ marginBottom: '0', padding: '10px 16px', borderTopLeftRadius: '12px', borderTopRightRadius: '12px' }}>
             <div className="stats-header-wrapper">
-              <div className="notion-header" style={{ padding: 0, background: 'transparent', border: 'none', color: '#fff', margin: 0 }}>
+              <div className="notion-header" style={{ padding: 0, background: 'transparent', border: 'none', color: 'var(--text-main)', margin: 0 }}>
                 <span className="card-icon">📊</span>
                 {settings.widgetTitles?.sync || "Stats"}
               </div>
 
-              {/* Mode Switcher Buttons */}
               <div className="stats-mode-buttons">
                 <button
                   className={`stats-mode-btn ${settings.statsViewMode === 'bars' ? 'active' : ''}`}
@@ -1613,7 +1570,6 @@ export default function Overview({ navigate }) {
             </div>
           </div>
 
-          {/* Mode 0: Standard Progress Bars */}
           {settings.statsViewMode === 'bars' && (
             <div className="card-content sync-grid">
               {progressItems.map((item, idx) => (
@@ -1630,7 +1586,6 @@ export default function Overview({ navigate }) {
             </div>
           )}
 
-          {/* Mode 1: Circular Activity Rings */}
           {settings.statsViewMode === 'rings' && (
             <div className="card-content sync-rings-grid">
               {progressItems.map((item, idx) => {
@@ -1661,7 +1616,6 @@ export default function Overview({ navigate }) {
             </div>
           )}
 
-          {/* Mode 2: Compact Pills Bar (Single-Line HUD) */}
           {settings.statsViewMode === 'pills' && (
             <div className="card-content sync-pills-bar">
               {progressItems.map((item, idx) => (
@@ -1674,7 +1628,6 @@ export default function Overview({ navigate }) {
             </div>
           )}
 
-          {/* Mode 3: Metric Tiles Grid */}
           {settings.statsViewMode === 'tiles' && (
             <div className="card-content sync-tiles-grid">
               {progressItems.map((item, idx) => (
@@ -1696,7 +1649,6 @@ export default function Overview({ navigate }) {
         </div>
       )}
 
-      {/* Clock & Calendar Row */}
       {(settings.visibleWidgets?.clock !== false || settings.visibleWidgets?.calendar !== false) && (
         <div className="time-date-row">
           {settings.visibleWidgets?.clock !== false && (
@@ -1709,12 +1661,7 @@ export default function Overview({ navigate }) {
                 ⚙️
               </button>
               <div className="clock-content" style={{ marginTop: '10px' }}>
-                <div className="time-display" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center' }}>
-                  {displayHours}<span className="colon">:</span>{minutes}
-                  {clockStyle === 0 && <><span className="colon">:</span>{seconds}</>}
-                  {clockStyle === 2 && <span style={{ fontSize: '0.4em', marginLeft: '8px', opacity: 0.8 }}>{ampm}</span>}
-                </div>
-                <div className="date-display">{dateStr}</div>
+                <LiveClock clockStyle={clockStyle} />
               </div>
             </div>
           )}
@@ -1727,11 +1674,9 @@ export default function Overview({ navigate }) {
         </div>
       )}
 
-      {/* DYNAMIC MODULAR GRID */}
       <div className={`overview-grid ${settings.gridColumns !== 'auto' ? `cols-${settings.gridColumns}` : ''}`}>
         {activeWidgetList.map(key => renderWidgetContent(key))}
 
-        {/* Upcoming Bills Alert */}
         {upcomingBills.length > 0 && (
           <div className="overview-card bill-alert-card scale-in" style={{ border: '1px solid rgba(var(--primary-rgb), 0.3)', background: 'rgba(var(--primary-rgb), 0.05)' }}>
             <div className="card-header">
@@ -1758,7 +1703,6 @@ export default function Overview({ navigate }) {
         )}
       </div>
 
-      {/* Habit Preview Modal */}
       {selectedHabitPreview && (() => {
         const liveHabit = todayHabitsList.find(h => h.id === selectedHabitPreview.id) || selectedHabitPreview;
         const template = customHabitTemplates.find(t => t.id === selectedHabitPreview.id);

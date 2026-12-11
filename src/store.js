@@ -1,11 +1,18 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import { DEFAULT_NEWS_FEEDS } from './services/newsService';
 import { playXPChime, playLevelUpSound } from './services/soundService';
 import { calculateRank } from './constants';
+import { persistentStorage, onPersisted, onStorageError, requestPersistentStorage, getLastPersisted } from './services/persistentStorage';
+import { createProfileImageStorage, mergeImages, imagesKey } from './services/profileImageStorage';
+import { setupMaster } from './services/vaultCrypto';
+import { toLocalDateStr } from './services/dateUtils';
 
-// Migration Logic: Safely fetch legacy data if it exists.
+// Pre-IndexedDB data lived in separate localStorage keys. Keys read here are
+// deleted after hydration so they are not parsed again on every start.
+const legacyKeysRead = new Set();
 const migrateLegacyData = (key, defaultVal) => {
+  legacyKeysRead.add(key);
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
@@ -29,84 +36,6 @@ const migrateFeeds = (key, defaultFeeds) => {
   return loaded;
 };
 
-// Zustand Persist IndexedDB Custom Engine
-const idbStorage = {
-  getItem: async (name) => {
-    return new Promise((resolve) => {
-      const request = indexedDB.open('eom_db', 1);
-      request.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains('store')) {
-          db.createObjectStore('store');
-        }
-      };
-      request.onsuccess = (e) => {
-        const db = e.target.result;
-        const transaction = db.transaction('store', 'readonly');
-        const store = transaction.objectStore('store');
-        const getReq = store.get(name);
-        getReq.onsuccess = () => {
-          if (getReq.result) {
-            resolve(getReq.result);
-          } else {
-            // Check legacy localStorage
-            const legacy = localStorage.getItem(name);
-            if (legacy) {
-              // Migrate it to IndexedDB asynchronously
-              idbStorage.setItem(name, legacy);
-              // Clean up localStorage to free up space
-              localStorage.removeItem(name);
-              resolve(legacy);
-            } else {
-              resolve(null);
-            }
-          }
-        };
-        getReq.onerror = () => {
-          resolve(localStorage.getItem(name) || null);
-        };
-      };
-      request.onerror = () => {
-        resolve(localStorage.getItem(name) || null);
-      };
-    });
-  },
-  setItem: async (name, value) => {
-    return new Promise((resolve) => {
-      const request = indexedDB.open('eom_db', 1);
-      request.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains('store')) {
-          db.createObjectStore('store');
-        }
-      };
-      request.onsuccess = (e) => {
-        const db = e.target.result;
-        const transaction = db.transaction('store', 'readwrite');
-        const store = transaction.objectStore('store');
-        const putReq = store.put(value, name);
-        putReq.onsuccess = () => resolve();
-        putReq.onerror = () => resolve();
-      };
-      request.onerror = () => resolve();
-    });
-  },
-  removeItem: async (name) => {
-    return new Promise((resolve) => {
-      const request = indexedDB.open('eom_db', 1);
-      request.onsuccess = (e) => {
-        const db = e.target.result;
-        const transaction = db.transaction('store', 'readwrite');
-        const store = transaction.objectStore('store');
-        const deleteReq = store.delete(name);
-        deleteReq.onsuccess = () => resolve();
-        deleteReq.onerror = () => resolve();
-      };
-      request.onerror = () => resolve();
-    });
-  }
-};
-
 const generateEmptyHabitDays = () => {
   const days = [];
   const now = new Date();
@@ -114,7 +43,7 @@ const generateEmptyHabitDays = () => {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
     days.push({
-      id: d.toISOString().split('T')[0],
+      id: toLocalDateStr(d),
       date: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
       habits: [] // Start empty, sync logic will populate this
     });
@@ -183,6 +112,8 @@ const EMPTY_STATE = {
   newsHistory: [],
   isAuthenticated: false,
   autoBackupPath: null,
+  appLockHash: '', // PBKDF2 hash of the app password (never the plaintext)
+  appLockSettings: { autoLockMinutes: 30, touchId: true },
   theme: 'dark',
   accentColor: '#d48f48',
   globalLoading: null, // { active: true, title, subtitle, progress, icon }
@@ -285,6 +216,8 @@ const initialState = {
   tradingPlan: migrateLegacyData('os_trading_plan', EMPTY_STATE.tradingPlan),
   isAuthenticated: migrateLegacyData('os_is_authenticated', false),
   autoBackupPath: migrateLegacyData('os_auto_backup_path', EMPTY_STATE.autoBackupPath),
+  appLockHash: EMPTY_STATE.appLockHash,
+  appLockSettings: EMPTY_STATE.appLockSettings,
   theme: migrateLegacyData('os_theme', EMPTY_STATE.theme),
   accentColor: migrateLegacyData('os_accent_color', EMPTY_STATE.accentColor),
   aiSettings: migrateLegacyData('os_ai_settings', EMPTY_STATE.aiSettings),
@@ -297,12 +230,10 @@ const initialState = {
 const shouldTemplateBeActiveOnDate = (template, dateStr) => {
   if (!template) return false;
 
-  // 1. Start date check
   if (template.startDate && dateStr < template.startDate) {
     return false;
   }
 
-  // 2. Duration / streak goal check
   if (template.startDate && template.streakGoal) {
     const [y, m, d] = template.startDate.split('-').map(Number);
     const startDateObj = new Date(y, m - 1, d);
@@ -346,14 +277,13 @@ const shouldTemplateBeActiveOnDate = (template, dateStr) => {
 const syncHabitsInternal = (currentHabits, templates, unlockedSkills, skillDefs) => {
   let updatedHabits = [...currentHabits];
   
-  // 1. Rollover & Roadmap Check
   const today = new Date();
   const futureDays = 7; // Look 7 days ahead
 
   for (let i = 0; i <= futureDays; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
-    const id = d.toISOString().split('T')[0];
+    const id = toLocalDateStr(d);
     const name = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
     if (!updatedHabits.find(h => h.id === id)) {
@@ -367,12 +297,11 @@ const syncHabitsInternal = (currentHabits, templates, unlockedSkills, skillDefs)
 
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  const yesterdayId = yesterday.toISOString().split('T')[0];
+  const yesterdayId = toLocalDateStr(yesterday);
 
   updatedHabits = updatedHabits.filter(h => h.id >= yesterdayId);
   if (updatedHabits.length > 10) updatedHabits = updatedHabits.slice(0, 10);
 
-  // 2. Skill Sync
   const habitsThatShouldExist = skillDefs
     .filter(skill => unlockedSkills.includes(skill.id) && skill.habit)
     .map(skill => ({ id: `h-${skill.id}`, name: skill.habit }));
@@ -392,12 +321,10 @@ const syncHabitsInternal = (currentHabits, templates, unlockedSkills, skillDefs)
     };
   });
 
-  // 3. Custom Habits Sync
   updatedHabits = updatedHabits.map(day => {
     const activeCustomsForDay = templates.filter(t => shouldTemplateBeActiveOnDate(t, day.id));
     const activeCustomIds = new Set(activeCustomsForDay.map(t => t.id));
 
-    // Filter out customs no longer active
     const filteredHabits = day.habits.filter(h => {
       if (h.id.startsWith('custom-')) {
         return activeCustomIds.has(h.id);
@@ -405,7 +332,6 @@ const syncHabitsInternal = (currentHabits, templates, unlockedSkills, skillDefs)
       return true;
     });
 
-    // Update existing customs
     const nextHabits = filteredHabits.map(h => {
       if (h.id.startsWith('custom-')) {
         const template = activeCustomsForDay.find(t => t.id === h.id);
@@ -423,7 +349,6 @@ const syncHabitsInternal = (currentHabits, templates, unlockedSkills, skillDefs)
       return h;
     });
 
-    // Append newly active customs
     const existingIds = new Set(nextHabits.map(h => h.id));
     const missingCustoms = activeCustomsForDay.filter(t => !existingIds.has(t.id));
     
@@ -453,7 +378,6 @@ export const useStore = create(
     (set) => ({
       ...initialState,
 
-      // Actions
       setProfile: (newProfile) => set((state) => ({ profile: { ...state.profile, ...newProfile } })),
       setExpenses: (updater) => set((state) => ({ expenses: typeof updater === 'function' ? updater(state.expenses) : updater })),
       setAssets: (updater) => set((state) => ({ assets: typeof updater === 'function' ? updater(state.assets) : updater })),
@@ -519,7 +443,6 @@ export const useStore = create(
         }
       })),
 
-      // XP & Quest Actions
       addXP: (amount) => set((state) => {
         const amt = Number(amount) || 0;
         const currentXP = state.profile?.xp || 0;
@@ -573,7 +496,6 @@ export const useStore = create(
 
         const newProgress = quest.progress + 1;
         if (newProgress >= quest.total) {
-          // Quest Complete!
           return {
             activeQuests: state.activeQuests.filter(q => q.skillId !== skillId),
             skills: state.skills.includes(skillId) ? state.skills : [...state.skills, skillId]
@@ -618,7 +540,6 @@ export const useStore = create(
       }),
 
       syncHabits: (skillDefs) => set((state) => {
-        // --- Legacy Migration check ---
         let templates = state.customHabitTemplates || [];
         let needsMigrationUpdate = false;
         if (templates.length === 0) {
@@ -635,7 +556,7 @@ export const useStore = create(
                   repeat: 'Daily',
                   weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
                   createdAt: new Date().toISOString(),
-                  startDate: new Date().toISOString().split('T')[0],
+                  startDate: toLocalDateStr(),
                   streakGoal: null
                 });
               }
@@ -658,45 +579,140 @@ export const useStore = create(
         return {};
       }),
 
-      // Auth Actions
-      login: (username, password) => set((state) => {
-        if (state.profile.username === username && state.profile.password === password) {
-          return { isAuthenticated: true };
-        }
-        return {};
-      }),
-      register: (userData) => set((state) => ({
-        profile: { ...state.profile, ...userData },
+      // userData must not contain the password; the hash is passed separately.
+      register: (userData, appLockHash) => set((state) => ({
+        profile: { ...state.profile, ...userData, password: '' },
+        appLockHash,
         isAuthenticated: true
       })),
+      unlockApp: () => set({ isAuthenticated: true }),
+      lockApp: () => set({ isAuthenticated: false }),
       logout: () => set({ isAuthenticated: false }),
+      setAppLockHash: (hash) => set((state) => ({
+        appLockHash: hash,
+        profile: { ...state.profile, password: '' }
+      })),
+      setAppLockSettings: (partial) => set((state) => ({
+        appLockSettings: { ...EMPTY_STATE.appLockSettings, ...(state.appLockSettings || {}), ...partial }
+      })),
 
-      // Cleanup helper: Resets completely to EMPTY_STATE
       resetAllData: () => set(EMPTY_STATE)
     }),
     {
       name: 'life_os_storage',
-      storage: createJSONStorage(() => idbStorage)
+      storage: createProfileImageStorage(),
+      // isAuthenticated is never saved, so the app always starts locked.
+      partialize: (state) => {
+        const { globalLoading: _globalLoading, isAuthenticated: _isAuthenticated, ...persisted } = state;
+        return persisted;
+      },
+      // Older saves may contain a stale loading overlay or a saved "logged in" flag
+      merge: (persisted, current) => ({
+        ...current,
+        ...(persisted || {}),
+        globalLoading: null,
+        isAuthenticated: false
+      })
     }
   )
 );
 
-// Automatic Background Backup Hook
-useStore.subscribe((state) => {
-  window.__EOM_STORE_STATE__ = state;
-  if (state.autoBackupPath && window.electronAPI && window.electronAPI.autoBackupSave) {
-    // Small delay to prevent blocking the main UI thread during rapid state changes (e.g. typing)
-    clearTimeout(window._autoBackupTimeout);
-    window._autoBackupTimeout = setTimeout(async () => {
-      const backupStr = await idbStorage.getItem('life_os_storage');
-      if (backupStr) {
-        window.electronAPI.autoBackupSave(state.autoBackupPath, backupStr);
-      }
-    }, 1000);
+// Resolves once the persisted state has been loaded from disk.
+export const whenHydrated = () => new Promise((resolve) => {
+  if (useStore.persist.hasHydrated()) {
+    resolve();
+    return;
   }
+  const unsub = useStore.persist.onFinishHydration(() => {
+    unsub();
+    resolve();
+  });
 });
 
-// Bind initial state
+// Old versions stored the app password in plaintext (profile.password).
+// Replace it with a PBKDF2 hash and delete the plaintext. Also clears plaintext
+// that came back through an old backup/sync import.
+export const migrateLegacyAppPassword = async () => {
+  const { profile, appLockHash } = useStore.getState();
+  const plain = profile?.password;
+  if (!plain) return;
+  if (appLockHash) {
+    useStore.setState((s) => ({ profile: { ...s.profile, password: '' } }));
+    return;
+  }
+  try {
+    // setupMaster has no minimum length, so short legacy passwords keep working
+    const { hashString } = await setupMaster(plain);
+    // Only apply if nothing changed meanwhile (e.g. the user unlocked and migrated already)
+    const current = useStore.getState();
+    if (current.profile?.password === plain && !current.appLockHash) {
+      current.setAppLockHash(hashString);
+    }
+  } catch (e) {
+    console.error('App password migration failed:', e);
+  }
+};
+
+whenHydrated().then(() => {
+  migrateLegacyAppPassword();
+  // Clear the legacy "stay logged in" flag
+  try { localStorage.removeItem('os_is_authenticated'); } catch { /* ignore */ }
+  // Data now lives in IndexedDB -> drop the old per-key localStorage copies
+  if (persistentStorage.lastSource === 'idb') {
+    legacyKeysRead.forEach((key) => {
+      try { localStorage.removeItem(key); } catch { /* ignore */ }
+    });
+  }
+  // Ask the browser not to evict the database (important for the PWA)
+  requestPersistentStorage();
+});
+
+useStore.subscribe((state) => {
+  window.__EOM_STORE_STATE__ = state;
+});
+
+// Tell the user (once per session) when data could not be saved, instead of failing silently
+let storageErrorShown = false;
+onStorageError((error) => {
+  if (storageErrorShown) return;
+  storageErrorShown = true;
+  const quota = error && error.name === 'QuotaExceededError';
+  alert(quota
+    ? '⚠️ E.O.M could not save your latest changes: device storage is full. Free up space or remove large images, then export a backup.'
+    : '⚠️ E.O.M could not save your latest changes. Please export a backup in Profile Settings to be safe.');
+});
+
+// Electron auto-backup: reuses the committed string and writes at most every 5 s.
+const AUTO_BACKUP_DELAY_MS = 5000;
+let autoBackupTimer = null;
+let autoBackupLastWritten = null;
+onPersisted((name) => {
+  if (name !== 'life_os_storage' && name !== imagesKey('life_os_storage')) return;
+  const { autoBackupPath } = useStore.getState();
+  if (!autoBackupPath || !window.electronAPI || !window.electronAPI.autoBackupSave) return;
+  if (autoBackupTimer) return;
+  autoBackupTimer = setTimeout(async () => {
+    autoBackupTimer = null;
+    const main = getLastPersisted('life_os_storage');
+    if (!main) return;
+    // The backup file stays self-contained: images are merged back in.
+    let data;
+    try {
+      data = JSON.stringify(mergeImages(JSON.parse(main), getLastPersisted(imagesKey('life_os_storage'))));
+    } catch {
+      return;
+    }
+    const path = useStore.getState().autoBackupPath;
+    if (!path || data === autoBackupLastWritten) return;
+    try {
+      const ok = await window.electronAPI.autoBackupSave(path, data);
+      if (ok) autoBackupLastWritten = data;
+    } catch (e) {
+      console.error('Auto backup failed:', e);
+    }
+  }, AUTO_BACKUP_DELAY_MS);
+});
+
 try {
   window.__EOM_STORE_STATE__ = useStore.getState();
 } catch {

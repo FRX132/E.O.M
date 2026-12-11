@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Outfit:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,400&family=Roboto:wght@400;500;700&family=Share+Tech+Mono&family=VT323&display=swap');
-
 :root {
   --bg-main: #111111;
   --bg-card: #1a1a1a;
@@ -47,7 +45,12 @@
   --font-tech: 'Share Tech Mono', monospace;
   --transition-fast: 0.15s ease;
 
-  /* Bootstrap Overrides */
+  /* Aliases referenced by components (were undefined) */
+  --bg-body: var(--bg-main);
+  --sidebar-bg: var(--bg-main);
+  --font-heading: var(--font-main);
+  --transition-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --inset-shade: rgba(0, 0, 0, 0.2);
   --bs-body-color: var(--text-main);
   --bs-heading-color: var(--text-main);
   --bs-body-bg: var(--bg-main);
@@ -86,28 +89,23 @@
   --purple-bg: #f3e8ff;
   --purple-text: #9333ea;
   --header-text: #0f172a;
+  --inset-shade: rgba(15, 23, 42, 0.03);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
   --shadow-float: 0 20px 25px -5px rgba(0, 0, 0, 0.04), 0 10px 10px -5px rgba(0, 0, 0, 0.01);
-
-  /* Bootstrap Overrides */
   --bs-body-color: var(--text-main);
   --bs-heading-color: var(--text-main);
   --bs-body-bg: var(--bg-main);
   --bs-link-color: var(--blue-text);
   --bs-link-hover-color: var(--blue-text);
 }
-
-/* All */
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
-
-/* Background */
 body {
   font-family: var(--font-main);
   background-color: var(--bg-main);
@@ -115,8 +113,6 @@ body {
   line-height: 1.5;
   min-height: 100vh;
 }
-
-/* Header */
 h1,
 h2,
 h3,
@@ -125,8 +121,6 @@ h5,
 h6 {
   color: var(--text-main);
 }
-
-/* Buttons */
 button {
   cursor: pointer;
   font-family: inherit;
@@ -134,8 +128,6 @@ button {
   background: none;
   color: inherit;
 }
-
-/* Notion-like Utilities */
 .notion-block {
   background: var(--bg-card);
   border: var(--border-neon);
@@ -145,13 +137,9 @@ button {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   backdrop-filter: blur(var(--glass-blur));
 }
-
-/* Dark mode */
 :root[data-theme="dark"] .notion-block {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
-
-/* Header */
 .notion-header {
   background: var(--bg-header);
   padding: 12px 20px;
@@ -162,8 +150,6 @@ button {
   color: var(--header-text);
   border-bottom: 1px solid var(--border-color);
 }
-
-/* Tabs */
 .notion-tabs {
   display: flex;
   gap: 20px;
@@ -174,8 +160,6 @@ button {
 }
 
 /* Notion-tabs light mode overrides removed to fallback to clean native variables */
-
-/*Tabs */
 .notion-tab {
   padding: 12px 20px;
   color: var(--text-muted);
@@ -185,20 +169,14 @@ button {
   transition: all var(--transition-fast);
   cursor: pointer;
 }
-
-/* Tabs active */
 .notion-tab.active {
   color: var(--primary);
   border-bottom: 2px solid var(--primary);
 }
-
-/* Table */
 .notion-table {
   width: 100%;
   border-collapse: collapse;
 }
-
-/* Table header */
 .notion-table th {
   text-align: left;
   padding: 10px 20px;
@@ -207,24 +185,14 @@ button {
   font-size: 0.85rem;
   border-bottom: 1px solid var(--border-light);
 }
-
-/* Table cells */
 .notion-table td {
   padding: 12px 20px;
   font-size: 0.9rem;
   border-bottom: 1px solid var(--border-light);
 }
-
-/* Table row hover */
 .notion-table tr:hover td {
   background: var(--bg-card-alt);
 }
-
-.notion-table tr:hover td {
-  background: var(--bg-card-alt);
-}
-
-/* Pills */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -233,32 +201,22 @@ button {
   font-size: 0.75rem;
   font-weight: 600;
 }
-
-/* Pills colors */
 .pill.green {
   background: var(--green-bg);
   color: var(--green-text);
 }
-
-/* Red pill */
 .pill.red {
   background: var(--red-bg);
   color: var(--red-text);
 }
-
-/* Blue pill */
 .pill.blue {
   background: var(--blue-bg);
   color: var(--blue-text);
 }
-
-/* Orange pill */
 .pill.orange {
   background: var(--orange-bg);
   color: var(--orange-text);
 }
-
-/* Yellow pill */
 .pill.yellow {
   background: var(--yellow-bg);
   color: var(--yellow-text);
@@ -268,29 +226,19 @@ button {
   background: var(--purple-bg);
   color: var(--purple-text);
 }
-
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
-
-/* Scrollbar track */
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
-/* Scrollbar thumb */
 ::-webkit-scrollbar-thumb {
   background: var(--border-color);
   border-radius: 4px;
 }
-
-/* Scrollbar thumb hover */
 ::-webkit-scrollbar-thumb:hover {
   background: #444;
 }
-
-/* Form Styles */
 .notion-input,
 .notion-textarea {
   width: 100%;
@@ -312,14 +260,10 @@ button {
   border-color: var(--primary);
   background: var(--bg-card);
 }
-
-/* Textarea */
 .notion-textarea {
   resize: vertical;
   min-height: 80px;
 }
-
-/* Button */
 .notion-button {
   padding: 10px 20px;
   background: var(--blue-bg);
@@ -334,13 +278,9 @@ button {
 .notion-button:hover {
   opacity: 0.8;
 }
-
-/* Form group */
 .form-group {
   margin-bottom: 20px;
 }
-
-/* Form label */
 .form-label {
   display: block;
   font-size: 0.85rem;
@@ -348,8 +288,6 @@ button {
   font-weight: 500;
   margin-bottom: 8px;
 }
-
-/* ReactFlow Controls & Visibility Tweaks */
 .react-flow__controls {
   display: flex !important;
   flex-direction: row !important;
@@ -361,8 +299,6 @@ button {
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(10px);
 }
-
-/* ReactFlow controls button */
 .react-flow__controls-button {
   background: transparent !important;
   border: none !important;
@@ -376,22 +312,16 @@ button {
   color: var(--text-main) !important;
   fill: var(--text-main) !important;
 }
-
-/* ReactFlow controls button hover */
 .react-flow__controls-button:hover {
   background: var(--bg-card-alt) !important;
   color: var(--primary) !important;
   fill: var(--primary) !important;
 }
-
-/* ReactFlow controls button svg */
 .react-flow__controls-button svg {
   width: 16px !important;
   height: 16px !important;
   fill: currentColor !important;
 }
-
-/* ReactFlow background */
 .react-flow__background {
   opacity: 0.8;
 }

@@ -28,7 +28,6 @@ export default function GoalPlanner() {
 
     const isNowDone = !goal.done;
 
-    // Symmetric XP award / deduction
     const difficultyBonus = {
       'Easy': 10,
       'Medium': 20,
@@ -59,7 +58,6 @@ export default function GoalPlanner() {
     const { list, id, ...rest } = goalData;
 
     if (id) {
-      // It's an update
       const filteredGoals = {
         week: goals.week.filter(g => g.id !== id),
         month: goals.month.filter(g => g.id !== id),
@@ -70,7 +68,6 @@ export default function GoalPlanner() {
         [list]: [...filteredGoals[list], { id, ...rest }]
       });
     } else {
-      // It's new
       const newGoal = {
         id: window.crypto.randomUUID(),
         done: false,

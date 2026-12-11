@@ -70,7 +70,6 @@ export default function SportHub() {
         <div className="notion-block sporthub-map-block">
           <div className="sporthub-grid">
 
-            {/* Left Side: Interactive Body */}
             <div className="sporthub-left-col">
               <div style={{ marginBottom: '30px' }}>
                 <h2 style={{ fontSize: '1.8rem', marginBottom: '8px', fontWeight: 800, letterSpacing: '-0.02em' }}>Anatomical Map</h2>
@@ -85,7 +84,6 @@ export default function SportHub() {
               />
             </div>
 
-            {/* Right Side: Workout Journal */}
             <div className="sporthub-right-col">
 
               <div style={{

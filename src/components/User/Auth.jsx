@@ -1,313 +1,361 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../../store';
-import { Card, Button, Container } from 'react-bootstrap';
+import {
+  MIN_APP_PASSWORD_LENGTH,
+  createAppLockHash,
+  verifyAppPassword,
+  getLockoutRemaining,
+  registerFailedAttempt,
+  resetFailedAttempts,
+  formatWait
+} from '../../services/appLock';
+import { disableStorageWrites, closeStorage } from '../../services/persistentStorage';
 import '../Styles/Auth.css';
 
-const Auth = () => {
-  const profile = useStore((state) => state.profile);
-  const login = useStore((state) => state.login);
-  const register = useStore((state) => state.register);
-  const theme = useStore((state) => state.theme);
-  const toggleTheme = useStore((state) => state.toggleTheme);
+const FingerprintIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <path d="M12 11c0 3.5-.5 6.5-2 9" />
+    <path d="M8.5 7.5A5 5 0 0 1 17 11c0 2.5-.2 4.8-.8 7" />
+    <path d="M5.5 9a8 8 0 0 1 14.4 1.5c.2 1.6.1 3.4-.2 5" />
+    <path d="M7 12c0 2.3-.4 4.4-1.3 6" />
+    <path d="M14.5 12c0 3-.5 5.7-1.6 8" />
+  </svg>
+);
 
-  const hasAccount = Boolean(profile.username);
-  const [phase, setPhase] = useState('welcome'); // welcome -> options -> form
-  const [isLoginMode, setIsLoginMode] = useState(hasAccount);
-  const [error, setError] = useState('');
+const LogoIcon = () => (
+  <svg width="26" height="26" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M4 11H2v3h2zm5-4H7v7h2zm5-5v12h-2V2zm-2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM6 7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm-5 4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" />
+  </svg>
+);
 
-  const [formData, setFormData] = useState({
-    name: '',
-    password: '',
-    age: '',
-    weight: '',
-    height: '',
-    education: ''
+// Remove all local data and start fresh (used when the password is forgotten).
+const resetEverything = async () => {
+  disableStorageWrites();
+  await closeStorage();
+  try { localStorage.clear(); } catch { /* ignore */ }
+  await new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase('eom_db');
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
   });
+  window.location.reload();
+};
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+const Auth = () => {
+  const profile = useStore((s) => s.profile);
+  const appLockHash = useStore((s) => s.appLockHash);
+  const appLockSettings = useStore((s) => s.appLockSettings) || {};
+  const register = useStore((s) => s.register);
+  const unlockApp = useStore((s) => s.unlockApp);
+  const setAppLockHash = useStore((s) => s.setAppLockHash);
+  const theme = useStore((s) => s.theme);
+  const toggleTheme = useStore((s) => s.toggleTheme);
+
+  const hasPassword = Boolean(appLockHash || profile.password);
+  const hasAccount = Boolean(hasPassword || profile.username);
+  // unlock | forgot | reset-password | register
+  // An account without any password (e.g. restored from a cloud sync, which never
+  // carries the lock hash) cannot be unlocked -> ask for a new password instead.
+  const [view, setView] = useState(!hasAccount ? 'register' : hasPassword ? 'unlock' : 'reset-password');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [form, setForm] = useState({ name: '', age: '', weight: '', height: '', education: '' });
+  const [touchIdReady, setTouchIdReady] = useState(false);
+  const [waitMs, setWaitMs] = useState(getLockoutRemaining());
+
+  const touchIdEnabled = appLockSettings.touchId !== false;
+
+  // Is Touch ID available (Electron on a Mac with a sensor)?
+  useEffect(() => {
+    let cancelled = false;
+    if (window.electronAPI?.touchIdAvailable) {
+      window.electronAPI.touchIdAvailable().then((ok) => { if (!cancelled) setTouchIdReady(!!ok); }).catch(() => {});
+    }
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (waitMs <= 0) return undefined;
+    const t = setInterval(() => setWaitMs(getLockoutRemaining()), 1000);
+    return () => clearInterval(t);
+  }, [waitMs]);
+
+  const resetFields = () => {
+    setPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setError('');
   };
 
-  const handleForgotPassword = () => {
-    if (!formData.name) {
-      setError('Please enter your name first to retrieve your password.');
+  const handleUnlock = async (e) => {
+    e.preventDefault();
+    if (getLockoutRemaining() > 0) {
+      setWaitMs(getLockoutRemaining());
       return;
     }
-
-    if (profile.username && profile.username.toLowerCase() === formData.name.toLowerCase()) {
-      if (window.confirm(`Found account for "${profile.username}". Do you want to reveal your backup password on screen?`)) {
-        alert(`Your E.O.M Backup Password is:\n\n${profile.password}\n\nPlease keep it in a safe place!`);
-        setError('Password revealed successfully!');
-      }
-    } else {
-      setError('Account not found with this name.');
+    if (!password) {
+      setError('Enter your password.');
+      return;
     }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (isLoginMode) {
-      if (!formData.name || !formData.password) {
-        setError('Please fill in your name and password');
-        return;
-      }
-
-      if (profile.username === formData.name && profile.password === formData.password) {
-        login(formData.name, formData.password);
-        setError('');
+    setBusy(true);
+    try {
+      const result = await verifyAppPassword(password, { appLockHash, legacyPassword: profile.password });
+      if (result.ok) {
+        if (result.newHash) setAppLockHash(result.newHash); // upgrade from plaintext
+        resetFailedAttempts();
+        setPassword('');
+        unlockApp();
       } else {
-        setError('Invalid name or password');
+        const r = registerFailedAttempt();
+        setPassword('');
+        if (r.lockedForMs > 0) {
+          setWaitMs(r.lockedForMs);
+          setError('');
+        } else {
+          setError(`Wrong password. ${r.remainingAttempts} ${r.remainingAttempts === 1 ? 'attempt' : 'attempts'} left before a short wait.`);
+        }
       }
-    } else {
-      // Registration
-      if (!formData.name || !formData.password || !formData.age || !formData.weight || !formData.height || !formData.education) {
-        setError('Please fill in all fields');
-        return;
-      }
-
-      register({
-        username: formData.name,
-        password: formData.password,
-        age: formData.age,
-        weight: formData.weight,
-        height: formData.height,
-        education: formData.education
-      });
-      setError('');
+    } finally {
+      setBusy(false);
     }
   };
+
+  const handleTouchId = async () => {
+    setError('');
+    const ok = await window.electronAPI.promptTouchId('unlock E.O.M');
+    if (ok) {
+      resetFailedAttempts();
+      unlockApp();
+    }
+  };
+
+  const handleTouchIdReset = async () => {
+    setError('');
+    const ok = await window.electronAPI.promptTouchId('reset your E.O.M password');
+    if (ok) {
+      resetFields();
+      setView('reset-password');
+    } else {
+      setError('Touch ID was not confirmed.');
+    }
+  };
+
+  const validateNewPassword = () => {
+    if (newPassword.length < MIN_APP_PASSWORD_LENGTH) {
+      return `Use at least ${MIN_APP_PASSWORD_LENGTH} characters.`;
+    }
+    if (newPassword !== confirmPassword) return 'The passwords do not match.';
+    return '';
+  };
+
+  const handleSetNewPassword = async (e) => {
+    e.preventDefault();
+    const problem = validateNewPassword();
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    try {
+      setAppLockHash(await createAppLockHash(newPassword));
+      resetFailedAttempts();
+      resetFields();
+      unlockApp();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    const { name, age, weight, height, education } = form;
+    if (!name.trim() || !age || !weight || !height || !education.trim()) {
+      setError('Please fill in all fields.');
+      return;
+    }
+    const problem = validateNewPassword();
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    try {
+      const hash = await createAppLockHash(newPassword);
+      resetFailedAttempts();
+      register({ username: name.trim(), age, weight, height, education: education.trim() }, hash);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetApp = () => {
+    if (!window.confirm('Reset E.O.M? This permanently deletes all data stored in this app on this device.')) return;
+    if (!window.confirm('Last check: everything will be deleted. You can restore a backup file afterwards in Settings. Continue?')) return;
+    resetEverything();
+  };
+
+  const initial = (profile.username || 'E').charAt(0).toUpperCase();
+  const lockedOut = waitMs > 0;
 
   return (
-    <div className="auth-container">
-      {/* Theme Toggle Button */}
+    <div className="lock-screen">
       <button
+        type="button"
+        className="lock-theme-toggle"
         onClick={toggleTheme}
-        style={{
-          position: 'absolute', top: '20px', right: '20px',
-          background: 'var(--bg-card)', color: 'var(--text-main)',
-          border: '1px solid var(--border-color)', borderRadius: '50%',
-          width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer', zIndex: 1001, boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-        }}
+        aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       >
         {theme === 'dark' ? '☀️' : '🌙'}
       </button>
 
-      {phase === 'welcome' && (
-        <Container className="d-flex flex-column justify-content-center align-items-center h-100">
-          <Button
-            variant={theme === 'dark' ? 'light' : 'dark'}
-            size="lg"
-            className="px-5 py-3 rounded-pill shadow-lg"
-            style={{ fontSize: '1.5rem', fontWeight: 600, background: theme === 'dark' ? 'rgba(255,255,255,0.95)' : 'rgba(0,0,0,1)', color: theme === 'dark' ? '#000' : '#fff', backdropFilter: 'blur(10px)', transition: 'all 0.3s ease' }}
-            onClick={() => setPhase('options')}
-          >
-            Welcome
-          </Button>
-        </Container>
-      )}
-
-      {phase === 'options' && (
-        <Container className="d-flex justify-content-center align-items-center h-100">
-          <Card className="auth-card border-0 text-center shadow-lg" style={{ maxWidth: '400px', width: '100%', background: theme === 'dark' ? 'rgba(20, 20, 24, 0.75)' : 'rgba(255, 255, 255, 0.95)' }}>
-            <Card.Body className="p-4 d-flex flex-column gap-3">
-              <Card.Title as="h2" className="mb-4" style={{ color: 'var(--text-main)' }}>Select Option</Card.Title>
-              <Button
-                variant={theme === 'dark' ? 'light' : 'dark'}
-                size="lg"
-                onClick={() => { setIsLoginMode(true); setPhase('form'); }}
-              >
-                Login
-              </Button>
-              <Button
-                variant={theme === 'dark' ? 'outline-light' : 'outline-dark'}
-                size="lg"
-                onClick={() => { setIsLoginMode(true); setPhase('forgot_shortcut'); }}
-              >
-                Forgot Password
-              </Button>
-              <div className="mt-3">
-                <hr className="border-secondary" />
-                <Button
-                  variant="link"
-                  className="text-decoration-none"
-                  style={{ color: 'var(--text-main)' }}
-                  onClick={() => { setIsLoginMode(false); setPhase('form'); }}
-                >
-                  Need an account? Register
-                </Button>
-              </div>
-            </Card.Body>
-          </Card>
-        </Container>
-      )}
-
-      {phase === 'forgot_shortcut' && (
-        <Container className="d-flex justify-content-center align-items-center h-100">
-          <Card className="auth-card border-0" style={{ maxWidth: '400px', width: '100%', background: theme === 'dark' ? 'rgba(20, 20, 24, 0.75)' : 'rgba(255, 255, 255, 0.95)' }}>
-            <Card.Body className="p-4">
-              <Card.Title as="h3" className="mb-3 text-center" style={{ color: 'var(--text-main)' }}>Recover Password</Card.Title>
-              {error && <div className="auth-error mb-3">{error}</div>}
-              <div className="auth-input-group mb-4">
-                <label>Enter your Username</label>
-                <input
-                  name="name"
-                  type="text"
-                  placeholder="e.g. Creator"
-                  value={formData.name}
-                  onChange={handleChange}
-                  className="mt-2"
-                />
-              </div>
-              <div className="d-grid gap-2">
-                <Button variant={theme === 'dark' ? 'light' : 'dark'} onClick={handleForgotPassword}>Download Password</Button>
-                <Button variant={theme === 'dark' ? 'outline-light' : 'outline-dark'} onClick={() => { setError(''); setPhase('options'); }}>Back</Button>
-              </div>
-            </Card.Body>
-          </Card>
-        </Container>
-      )}
-
-      {phase === 'form' && (
-        <Card className="auth-card border-0 mx-auto" style={{ maxWidth: !isLoginMode ? '600px' : '420px', background: theme === 'dark' ? 'rgba(20, 20, 24, 0.75)' : 'rgba(255, 255, 255, 0.95)' }}>
-          <Card.Body className="p-4 p-sm-5 py-sm-4">
-            <div className="auth-header">
-              <div className="auth-logo" style={{ color: 'var(--text-main)', background: theme === 'dark' ? undefined : 'var(--bg-main)' }}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M4 11H2v3h2zm5-4H7v7h2zm5-5v12h-2V2zm-2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM6 7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm-5 4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" />
-                </svg>
-              </div>
-              <h1 style={{ color: 'var(--text-main)' }}>{isLoginMode ? 'Welcome Back' : 'Create an Account'}</h1>
-              <p style={{ color: 'var(--text-muted)' }}>{isLoginMode ? 'Enter your credentials to access your OS.' : 'Start managing your life with E.O.M.'}</p>
+      <main className={`lock-card ${view === 'register' ? 'lock-card--wide' : ''}`}>
+        {view === 'unlock' && (
+          <>
+            <div className="lock-avatar" aria-hidden="true">
+              {profile.profilePicture ? <img src={profile.profilePicture} alt="" /> : initial}
             </div>
+            <h1 className="lock-title">{profile.username ? `Hi ${profile.username}` : 'E.O.M is locked'}</h1>
+            <p className="lock-subtitle">Enter your password to unlock.</p>
 
-            <form className="auth-form" onSubmit={handleSubmit}>
-              {error && <div className="auth-error" style={{ color: error.includes('success') ? 'var(--green-text)' : 'var(--red-text)', backgroundColor: error.includes('success') ? 'rgba(74, 222, 128, 0.1)' : 'rgba(239, 68, 68, 0.1)', borderColor: error.includes('success') ? 'rgba(74, 222, 128, 0.2)' : 'rgba(239, 68, 68, 0.2)' }}>{error}</div>}
-
-              <div className="auth-input-group mb-3">
-                <label>Username</label>
-                <input
-                  name="name"
-                  type="text"
-                  placeholder="e.g. Creator"
-                  value={formData.name}
-                  onChange={handleChange}
-                  style={{ background: 'var(--bg-card-alt)', color: 'var(--text-main)' }}
-                />
-              </div>
-
-              {!isLoginMode && (
-                <>
-                  <div className="row g-3 mb-3">
-                    <div className="col-4 auth-input-group">
-                      <label>Age <small className="text-muted">(years)</small></label>
-                      <input
-                        name="age"
-                        type="number"
-                        placeholder="25"
-                        value={formData.age}
-                        onChange={handleChange}
-                        style={{ background: 'var(--bg-card-alt)', color: 'var(--text-main)' }}
-                      />
-                    </div>
-                    <div className="col-4 auth-input-group">
-                      <label>Weight <small className="text-muted">(in k.g)</small></label>
-                      <input
-                        name="weight"
-                        type="number"
-                        placeholder="70"
-                        value={formData.weight}
-                        onChange={handleChange}
-                        style={{ background: 'var(--bg-card-alt)', color: 'var(--text-main)' }}
-                      />
-                    </div>
-                    <div className="col-4 auth-input-group">
-                      <label>Height <small className="text-muted">(in cm)</small></label>
-                      <input
-                        name="height"
-                        type="number"
-                        placeholder="180"
-                        value={formData.height}
-                        onChange={handleChange}
-                        style={{ background: 'var(--bg-card-alt)', color: 'var(--text-main)' }}
-                      />
-                    </div>
-                  </div>
-                  <div className="auth-input-group mb-3">
-                    <label>Education / Title</label>
-                    <input
-                      name="education"
-                      type="text"
-                      placeholder="e.g. BSc Computer Science"
-                      value={formData.education}
-                      onChange={handleChange}
-                      style={{ background: 'var(--bg-card-alt)', color: 'var(--text-main)' }}
-                    />
-                  </div>
-                </>
+            <form className="lock-form" onSubmit={handleUnlock}>
+              <label className="lock-label" htmlFor="lock-password">Password</label>
+              <input
+                id="lock-password"
+                className="lock-input"
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                value={password}
+                onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                disabled={lockedOut || busy}
+              />
+              {lockedOut && (
+                <p className="lock-message lock-message--warn" role="status">
+                  Too many wrong attempts. Try again in {formatWait(waitMs)}.
+                </p>
               )}
-
-              <div className="auth-input-group mb-4">
-                <label>Secure Vault Password</label>
-                <input
-                  name="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={formData.password}
-                  onChange={handleChange}
-                  style={{ background: theme === 'dark' ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.05)', color: 'var(--text-main)' }}
-                />
-              </div>
-
-              {isLoginMode && (
-                <div style={{ textAlign: 'right', marginTop: '-0.5rem' }}>
-                  <button
-                    type="button"
-                    onClick={handleForgotPassword}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.85rem', cursor: 'pointer', textDecoration: 'underline' }}
-                    onMouseOver={(e) => e.target.style.color = 'var(--text-main)'}
-                    onMouseOut={(e) => e.target.style.color = 'var(--text-muted)'}
-                  >
-                    Forgot Password?
-                  </button>
-                </div>
-              )}
-
-              <button type="submit" className="auth-button" style={{ background: theme === 'dark' ? '#fff' : '#000', color: theme === 'dark' ? '#000' : '#fff' }}>
-                {isLoginMode ? 'Sign In' : 'Register'}
+              {error && <p className="lock-message lock-message--error" role="alert">{error}</p>}
+              <button type="submit" className="lock-button" disabled={lockedOut || busy}>
+                {busy ? 'Checking…' : 'Unlock'}
               </button>
             </form>
 
-            <div className="auth-footer mt-4">
-              <span style={{ color: 'var(--text-muted)' }}>
-                {isLoginMode ? "Don't have an account? " : "Already have an account? "}
-              </span>
-              <button
-                type="button"
-                className="auth-switch-btn"
-                style={{ color: 'var(--text-main)' }}
-                onClick={() => {
-                  setIsLoginMode(!isLoginMode);
-                  setError('');
-                }}
-              >
-                {isLoginMode ? 'Register' : 'Sign In'}
+            {touchIdReady && touchIdEnabled && (
+              <button type="button" className="lock-button lock-button--secondary" onClick={handleTouchId}>
+                <FingerprintIcon /> Unlock with Touch ID
               </button>
-              <br />
-              <button
-                type="button"
-                className="auth-switch-btn mt-2"
-                style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 500 }}
-                onClick={() => setPhase('options')}
-              >
-                ← Back to Options
-              </button>
-            </div>
-          </Card.Body>
-        </Card>
-      )}
+            )}
+
+            <button type="button" className="lock-link" onClick={() => { resetFields(); setView('forgot'); }}>
+              Forgot password?
+            </button>
+          </>
+        )}
+
+        {view === 'forgot' && (
+          <>
+            <h1 className="lock-title">Forgot your password?</h1>
+            <p className="lock-text">
+              Your password is not stored anywhere in readable form, so it cannot be shown or sent to you.
+            </p>
+            {touchIdReady ? (
+              <>
+                <p className="lock-text">Confirm with Touch ID to set a new password. Your data stays as it is.</p>
+                {error && <p className="lock-message lock-message--error" role="alert">{error}</p>}
+                <button type="button" className="lock-button" onClick={handleTouchIdReset}>
+                  <FingerprintIcon /> Set new password with Touch ID
+                </button>
+              </>
+            ) : (
+              <p className="lock-text">
+                Without the password, the only option is to reset E.O.M on this device and restore a backup
+                file afterwards (Settings → Backup &amp; Sync).
+              </p>
+            )}
+            <button type="button" className="lock-button lock-button--danger" onClick={handleResetApp}>
+              Reset E.O.M and delete all data
+            </button>
+            <button type="button" className="lock-link" onClick={() => { resetFields(); setView('unlock'); }}>
+              Back to unlock
+            </button>
+          </>
+        )}
+
+        {view === 'reset-password' && (
+          <>
+            <h1 className="lock-title">{hasPassword ? 'Set a new password' : 'Set a password'}</h1>
+            {!hasPassword && (
+              <p className="lock-subtitle">This device has no app password yet. Choose one to lock E.O.M.</p>
+            )}
+            <form className="lock-form" onSubmit={handleSetNewPassword}>
+              <label className="lock-label" htmlFor="new-password">New password</label>
+              <input id="new-password" className="lock-input" type="password" autoComplete="new-password" autoFocus
+                value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setError(''); }} />
+              <label className="lock-label" htmlFor="confirm-password">Repeat password</label>
+              <input id="confirm-password" className="lock-input" type="password" autoComplete="new-password"
+                value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setError(''); }} />
+              {error && <p className="lock-message lock-message--error" role="alert">{error}</p>}
+              <button type="submit" className="lock-button" disabled={busy}>{busy ? 'Saving…' : 'Save and unlock'}</button>
+            </form>
+          </>
+        )}
+
+        {view === 'register' && (
+          <>
+            <div className="lock-logo"><LogoIcon /></div>
+            <h1 className="lock-title">Set up E.O.M</h1>
+            <p className="lock-subtitle">Your data stays on this device. The password locks the app.</p>
+
+            <form className="lock-form" onSubmit={handleRegister}>
+              <label className="lock-label" htmlFor="reg-name">Name</label>
+              <input id="reg-name" className="lock-input" type="text" autoComplete="nickname" autoFocus
+                placeholder="e.g. Creator" value={form.name}
+                onChange={(e) => { setForm({ ...form, name: e.target.value }); setError(''); }} />
+
+              <div className="lock-row">
+                <div>
+                  <label className="lock-label" htmlFor="reg-age">Age</label>
+                  <input id="reg-age" className="lock-input" type="number" inputMode="numeric" placeholder="25"
+                    value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })} />
+                </div>
+                <div>
+                  <label className="lock-label" htmlFor="reg-weight">Weight (kg)</label>
+                  <input id="reg-weight" className="lock-input" type="number" inputMode="decimal" placeholder="70"
+                    value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value })} />
+                </div>
+                <div>
+                  <label className="lock-label" htmlFor="reg-height">Height (cm)</label>
+                  <input id="reg-height" className="lock-input" type="number" inputMode="numeric" placeholder="180"
+                    value={form.height} onChange={(e) => setForm({ ...form, height: e.target.value })} />
+                </div>
+              </div>
+
+              <label className="lock-label" htmlFor="reg-education">Education / title</label>
+              <input id="reg-education" className="lock-input" type="text" placeholder="e.g. BSc Computer Science"
+                value={form.education} onChange={(e) => setForm({ ...form, education: e.target.value })} />
+
+              <div className="lock-row lock-row--two">
+                <div>
+                  <label className="lock-label" htmlFor="reg-password">Password</label>
+                  <input id="reg-password" className="lock-input" type="password" autoComplete="new-password"
+                    value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setError(''); }} />
+                </div>
+                <div>
+                  <label className="lock-label" htmlFor="reg-confirm">Repeat password</label>
+                  <input id="reg-confirm" className="lock-input" type="password" autoComplete="new-password"
+                    value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setError(''); }} />
+                </div>
+              </div>
+              <p className="lock-hint">At least {MIN_APP_PASSWORD_LENGTH} characters. There is no way to recover a forgotten password.</p>
+
+              {error && <p className="lock-message lock-message--error" role="alert">{error}</p>}
+              <button type="submit" className="lock-button" disabled={busy}>{busy ? 'Setting up…' : 'Create and open E.O.M'}</button>
+            </form>
+          </>
+        )}
+      </main>
     </div>
   );
 };

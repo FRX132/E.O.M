@@ -56,8 +56,6 @@
   font-weight: 900;
   font-size: 0.9rem;
 }
-
-/* User Profile styling in sidebar */
 .user-profile {
   display: flex;
   align-items: center;
@@ -84,8 +82,6 @@
   font-weight: 600;
   color: #fff;
 }
-
-/* Navigation Styles */
 .nav-menu {
   display: flex;
   flex-direction: column;
@@ -105,8 +101,11 @@
 .nav-item {
   display: flex;
   align-items: center;
-  padding: 10px 12px;
-  border-radius: 6px;
+  width: 100%; /* buttons shrink to content otherwise -> active highlight had varying widths */
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid transparent; /* reserve space so .active does not shift the layout by 1px */
+  border-radius: 8px;
   color: var(--text-muted);
   font-size: 0.95rem;
   font-weight: 500;
@@ -128,9 +127,12 @@
 .nav-folder-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border: none;
   cursor: pointer;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
   background: var(--bg-card-alt);
   transition: all var(--transition-fast);
   margin-bottom: 5px;
@@ -146,7 +148,24 @@
   color: var(--text-main);
 }
 
+.nav-folder-chevron {
+  font-size: 0.8rem;
+  opacity: 0.6;
+  transition: transform var(--transition-fast);
+}
+
+.nav-folder-header.is-open .nav-folder-chevron {
+  transform: rotate(90deg);
+}
+
+/* Folder groups sit close together instead of inheriting the large sidebar gap */
+.sidebar > .nav-group + .nav-group {
+  margin-top: calc(-1 * var(--compact-gap) + 6px);
+}
+
 .nav-icon {
+  display: inline-flex;
+  flex-shrink: 0;
   margin-right: 12px;
   font-size: 1.1rem;
   opacity: 0.8;
@@ -275,8 +294,6 @@
     padding-top: calc(65px + env(safe-area-inset-top, 0px));
   }
 }
-
-/* Global View Transitions */
 .view-transition {
   animation: fadeView 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
@@ -291,8 +308,6 @@
     transform: translateY(0); 
   }
 }
-
-/* --- Finance Hub Responsive Styles & Mobile Cards --- */
 .finance-stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -497,8 +512,6 @@
   textarea {
     font-size: 16px !important;
   }
-
-  /* Smooth tab touch scrolling */
   .notion-tabs {
     overflow-x: auto !important;
     white-space: nowrap;
@@ -514,8 +527,6 @@
     gap: 8px;
   }
 }
-
-/* --- Settings Tabbed Layout --- */
 .settings-container-flex {
   display: flex;
   min-height: 600px;

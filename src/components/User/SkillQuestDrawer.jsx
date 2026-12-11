@@ -37,7 +37,6 @@ export default function SkillQuestDrawer({ isOpen, onClose, onSelectSkill }) {
           </button>
         </div>
 
-        {/* Quest List */}
         <div className="quest-drawer-body">
           {activeQuests.length === 0 ? (
             <div className="quest-drawer-empty">
@@ -83,7 +82,6 @@ export default function SkillQuestDrawer({ isOpen, onClose, onSelectSkill }) {
                       <b>Objective:</b> {skill.quest || skill.habit}
                     </div>
 
-                    {/* Progress Bar */}
                     <div className="quest-progress-track">
                       <div
                         className="quest-progress-fill"
@@ -91,7 +89,6 @@ export default function SkillQuestDrawer({ isOpen, onClose, onSelectSkill }) {
                       />
                     </div>
 
-                    {/* Action Buttons */}
                     <div className="quest-card-actions">
                       <button
                         className="quest-action-btn advance"

@@ -94,8 +94,6 @@
 .mac-input::placeholder {
   color: var(--text-muted);
 }
-
-/* Switch Styles */
 .mac-switch {
   position: relative;
   display: inline-block;

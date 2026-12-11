@@ -2,10 +2,6 @@
   E.O.M - Custom Interface Styling Templates
   These templates redefine the entire look and feel of the workspace by overriding core CSS variables and styles.
 */
-
-/* ==========================================================================
-   1. CYBERPUNK NEON TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="cyberpunk"],
 :root[data-theme="dark"][data-interface-template="cyberpunk"] {
   --bg-main: #0a0a0f;
@@ -28,8 +24,6 @@
   --bs-body-bg: var(--bg-main);
   --bs-body-color: var(--text-main);
 }
-
-/* Light Mode for Cyberpunk Neon */
 :root[data-theme="light"][data-interface-template="cyberpunk"] {
   --bg-main: #f9f9fb;
   --bg-card: #ffffff;
@@ -75,10 +69,6 @@
   font-weight: 700;
   letter-spacing: 1px;
 }
-
-/* ==========================================================================
-   2. GLASSMORPHISM (AERO GLASS) TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="glassmorphism"],
 :root[data-theme="dark"][data-interface-template="glassmorphism"] {
   --bg-main: #0d0f1a;
@@ -97,8 +87,6 @@
   --font-main: 'Outfit', sans-serif;
   --glass-blur: 20px;
 }
-
-/* Light Mode Overrides for Glassmorphism */
 :root[data-theme="light"][data-interface-template="glassmorphism"] {
   --bg-main: #f1f5f9;
   --bg-card: rgba(255, 255, 255, 0.45);
@@ -137,10 +125,6 @@
   border-radius: 16px !important;
   box-shadow: var(--card-shadow) !important;
 }
-
-/* ==========================================================================
-   3. NEO-BRUTALISM TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="neo-brutalism"] {
   --bg-main: #f0f0f0;
   --bg-card: #ffffff;
@@ -161,8 +145,6 @@
   --neo-btn-bg: var(--primary);
   --neo-btn-text: #ffffff;
 }
-
-/* Overrides for Neo-Brutalism in Dark Mode */
 :root[data-theme="dark"][data-interface-template="neo-brutalism"] {
   --bg-main: #08090c;
   --bg-card: #13151b;
@@ -243,10 +225,6 @@
 :root[data-interface-template="neo-brutalism"] .notion-tab.active {
   border-bottom: 3px solid var(--primary) !important;
 }
-
-/* ==========================================================================
-   4. RETRO TERMINAL (FALLOUT CRT) TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="retro-terminal"],
 :root[data-theme="dark"][data-interface-template="retro-terminal"] {
   --bg-main: #050d06;
@@ -327,10 +305,6 @@
 :root[data-theme="light"][data-interface-template="retro-terminal"] p {
   text-shadow: none;
 }
-
-/* ==========================================================================
-   5. NORDIC MINIMALIST (NORD) TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="nordic-minimalist"],
 :root[data-theme="dark"][data-interface-template="nordic-minimalist"] {
   --bg-main: #2e3440;
@@ -348,8 +322,6 @@
   --primary: #88c0d0;
   --font-main: 'Outfit', sans-serif;
 }
-
-/* Light Mode Overrides for Nordic Minimalist */
 :root[data-theme="light"][data-interface-template="nordic-minimalist"] {
   --bg-main: #e5e9f0;
   --bg-card: #eceff4;
@@ -375,10 +347,6 @@
   background-color: var(--bg-card) !important;
   color: var(--text-main) !important;
 }
-
-/* ==========================================================================
-   6. OBSIDIAN GOLD TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="obsidian-gold"],
 :root[data-theme="dark"][data-interface-template="obsidian-gold"] {
   --bg-main: #050505;
@@ -393,13 +361,11 @@
   --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
   --text-main: #f3f3f3;
   --text-muted: #888888;
-  --primary: #d4af37; /* Gold Accent */
+  --primary: #d4af37;
   --font-main: 'Outfit', sans-serif;
   --neon-glow: 0 0 15px rgba(212, 175, 55, 0.35);
   --border-neon: 1px solid rgba(212, 175, 55, 0.7);
 }
-
-/* Light Mode Overrides for Obsidian Gold */
 :root[data-theme="light"][data-interface-template="obsidian-gold"] {
   --bg-main: #fafafa;
   --bg-card: #ffffff;
@@ -413,7 +379,7 @@
   --card-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
   --text-main: #1a1a1a;
   --text-muted: #666666;
-  --primary: #b8901c; /* Darker gold for text readability */
+  --primary: #b8901c;
   --neon-glow: 0 0 10px rgba(184, 144, 28, 0.15);
   --border-neon: 1px solid rgba(184, 144, 28, 0.5);
 }
@@ -442,10 +408,6 @@
   border-color: var(--border-color) !important;
   box-shadow: 0 10px 30px rgba(212, 175, 55, 0.15) !important;
 }
-
-/* ==========================================================================
-   7. CLAYMORPHISM TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="claymorphism"] {
   --bg-main: #eef2f7;
   --bg-card: #ffffff;
@@ -512,10 +474,6 @@
     inset -2px -2px 4px rgba(0, 0, 0, 0.04) !important;
   border: none !important;
 }
-
-/* ==========================================================================
-   8. NEUMORPHISM TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="neumorphism"] {
   --bg-main: #e0e8f6;
   --bg-card: #e0e8f6;
@@ -590,10 +548,6 @@
 :root[data-theme="dark"][data-interface-template="neumorphism"] .pill.active {
   box-shadow: inset 4px 4px 8px #0d0e11, inset -4px -4px 8px #23242f !important;
 }
-
-/* ==========================================================================
-   9. AURORA GLOW UI TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="aurora-ui"],
 :root[data-theme="dark"][data-interface-template="aurora-ui"] {
   --bg-main: #070514;
@@ -687,10 +641,6 @@
   background: rgba(0, 0, 0, 0.06) !important;
   box-shadow: 0 0 12px rgba(219, 39, 119, 0.2) !important;
 }
-
-/* ==========================================================================
-   10. RETRO 70s DISCO & VINYL GROOVE TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="retro-70s-disco"],
 :root[data-theme="dark"][data-interface-template="retro-70s-disco"] {
   --bg-main: #140b07;
@@ -759,10 +709,6 @@
   border: 1px solid var(--border-color) !important;
   font-weight: 600;
 }
-
-/* ==========================================================================
-   11. RETRO 80s ARCADE & SYNTHWAVE TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="retro-80s-arcade"],
 :root[data-theme="dark"][data-interface-template="retro-80s-arcade"] {
   --bg-main: #0a051d;
@@ -834,10 +780,6 @@
   border: 2px solid var(--primary) !important;
   box-shadow: 0 0 10px rgba(0, 240, 255, 0.3) !important;
 }
-
-/* ==========================================================================
-   12. RETRO Y2K & NOKIA 3310 LCD TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="retro-y2k-pixel"],
 :root[data-theme="dark"][data-interface-template="retro-y2k-pixel"] {
   --bg-main: #091508;
@@ -910,10 +852,6 @@
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0px var(--border-color) !important;
 }
-
-/* ==========================================================================
-   13. RETRO VINTAGE EDITORIAL & PARCHMENT TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="retro-vintage-editorial"],
 :root[data-theme="dark"][data-interface-template="retro-vintage-editorial"] {
   --bg-main: #17130f;
@@ -974,10 +912,6 @@
   border-radius: 3px !important;
   font-family: 'Playfair Display', Georgia, serif;
 }
-
-/* ==========================================================================
-   14. RETRO 90s WEB 1.0 & WINDOWS 95 TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="retro-90s-web"],
 :root[data-theme="dark"][data-interface-template="retro-90s-web"] {
   --bg-main: #000033;
@@ -997,9 +931,9 @@
 }
 
 :root[data-theme="light"][data-interface-template="retro-90s-web"] {
-  --bg-main: #008080; /* Win95 Teal Desktop */
-  --bg-card: #c0c0c0; /* Win95 Classic Grey */
-  --bg-header: #000080; /* Win95 Titlebar Navy */
+  --bg-main: #008080;
+  --bg-card: #c0c0c0;
+  --bg-header: #000080;
   --border-color: #808080;
   --border-light: #dfdfdf;
   --bg-card-alt: #d4d0c8;
@@ -1044,10 +978,6 @@
   border-right: 2px solid #ffffff !important;
   border-bottom: 2px solid #ffffff !important;
 }
-
-/* ==========================================================================
-   15. RETRO 1920s ART DECO LUXURY TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="retro-art-deco"],
 :root[data-theme="dark"][data-interface-template="retro-art-deco"] {
   --bg-main: #08080a;
@@ -1112,10 +1042,6 @@
   letter-spacing: 1.5px;
   text-transform: uppercase;
 }
-
-/* ==========================================================================
-   16. RETRO 50s AMERICAN DINER & PIN-UP TEMPLATE
-   ========================================================================== */
 :root[data-interface-template="retro-50s-diner"],
 :root[data-theme="dark"][data-interface-template="retro-50s-diner"] {
   --bg-main: #0c1718;

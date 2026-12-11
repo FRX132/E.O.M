@@ -1,5 +1,3 @@
-/* News Hub Styling - E.O.M */
-
 @keyframes newsTickerAnimation {
   0% {
     transform: translateX(0);
@@ -33,8 +31,6 @@
   padding: 0 20px 60px 20px;
   animation: bodyFadeIn 0.4s ease-out;
 }
-
-/* Breaking News Ticker Bar */
 .news-ticker-bar {
   display: flex;
   align-items: center;
@@ -113,8 +109,6 @@
   border-radius: 6px;
   font-weight: 600;
 }
-
-/* Header Section */
 .news-header-section {
   display: flex;
   flex-direction: column;
@@ -170,8 +164,6 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-
-/* Controls & Toolbar */
 .news-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -256,8 +248,6 @@
   border-color: var(--primary);
   color: var(--primary);
 }
-
-/* Category Filter Pills */
 .news-categories-bar {
   display: flex;
   align-items: center;
@@ -302,8 +292,6 @@
   padding: 2px 6px;
   border-radius: 10px;
 }
-
-/* Media Tier Filter Pills */
 .news-tiers-bar {
   display: flex;
   align-items: center;
@@ -363,8 +351,6 @@
   align-items: center;
   gap: 6px;
 }
-
-/* News Layouts */
 .news-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -578,8 +564,6 @@
   color: var(--primary);
   background: rgba(var(--primary-rgb), 0.1);
 }
-
-/* Compact Item Layout */
 .news-compact-item {
   display: flex;
   align-items: center;
@@ -615,8 +599,6 @@
 .news-compact-title:hover {
   color: var(--primary);
 }
-
-/* Reader Modal */
 .news-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -689,8 +671,6 @@
   border-radius: 12px;
   border: 1px solid var(--border-light);
 }
-
-/* Audio Player Box */
 .news-audio-player {
   display: flex;
   align-items: center;
@@ -720,8 +700,6 @@
 .news-wave-bar:nth-child(4) {
   animation-delay: 0.6s;
 }
-
-/* AI Takeaways Card */
 .news-ai-summary-card {
   background: rgba(var(--primary-rgb), 0.08);
   border: 1px solid rgba(var(--primary-rgb), 0.3);
@@ -768,8 +746,6 @@
 .news-reader-article-text.font-lg {
   font-size: 1.18rem;
 }
-
-/* Custom RSS Feeds Modal */
 .news-feed-item-row {
   display: flex;
   align-items: center;
@@ -780,8 +756,6 @@
   border-radius: 10px;
   gap: 12px;
 }
-
-/* Overview Widget Mini Card */
 .overview-news-card {
   display: flex;
   flex-direction: column;
@@ -805,9 +779,6 @@
   background: rgba(var(--primary-rgb), 0.1);
   border-color: var(--primary);
 }
-
-/* Responsive adjustments */
-/* Responsive adjustments */
 @media (max-width: 900px) {
   .news-container {
     padding: 0 12px 50px 12px;

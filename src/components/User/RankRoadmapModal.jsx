@@ -1,21 +1,33 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { RANK_TIERS, calculateRank } from '../../services/rankingService';
 import { calculatePerformanceState } from '../../services/aiAgentService';
 
 export default function RankRoadmapModal({ isOpen, onClose }) {
   const xp = useStore((state) => state.profile?.xp || 0);
-  const fullStoreState = useStore();
+  // Only the fields calculatePerformanceState reads; subscribing to the whole
+  // store re-rendered this (always mounted) modal on every change.
+  const perfInputs = useStore(useShallow((s) => ({
+    habits: s.habits,
+    goals: s.goals,
+    expenses: s.expenses,
+    financeSettings: s.financeSettings,
+    workouts: s.workouts,
+    timetableBlocks: s.timetableBlocks,
+    skills: s.skills,
+    journal: s.journal
+  })));
   const [selectedTier, setSelectedTier] = useState(null);
 
   const rankStats = useMemo(() => calculateRank(xp), [xp]);
   const perfState = useMemo(() => {
     try {
-      return calculatePerformanceState(fullStoreState);
+      return calculatePerformanceState(perfInputs);
     } catch {
       return null;
     }
-  }, [fullStoreState]);
+  }, [perfInputs]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -34,7 +46,6 @@ export default function RankRoadmapModal({ isOpen, onClose }) {
   return (
     <div className="rank-roadmap-overlay" onClick={onClose}>
       <div className="rank-roadmap-modal" onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
         <div className="rank-modal-header">
           <div className="rank-modal-header-left">
             <span className="rank-header-badge" style={{ borderColor: currentTier.color, boxShadow: `0 0 15px ${currentTier.glowColor}` }}>
@@ -52,7 +63,6 @@ export default function RankRoadmapModal({ isOpen, onClose }) {
           </button>
         </div>
 
-        {/* Current Status Hero */}
         <div className="rank-hero-card" style={{ borderColor: `${currentTier.color}40` }}>
           <div className="rank-hero-top">
             <div className="rank-hero-avatar-wrap">
@@ -81,7 +91,6 @@ export default function RankRoadmapModal({ isOpen, onClose }) {
             </div>
           </div>
 
-          {/* Progress Bar */}
           <div className="rank-progress-block">
             <div className="rank-progress-labels">
               <span>Current Mastery: <b>{xp.toLocaleString()} XP</b></span>
@@ -115,7 +124,6 @@ export default function RankRoadmapModal({ isOpen, onClose }) {
             </div>
           </div>
 
-          {/* Quick Perks Bar */}
           <div className="rank-perks-grid">
             <div className="rank-perk-item">
               <div className="rank-perk-icon">⚡</div>
@@ -145,7 +153,6 @@ export default function RankRoadmapModal({ isOpen, onClose }) {
           </div>
         </div>
 
-        {/* Selected Tier Inspector (if inspecting another tier) */}
         {activeDetailTier && activeDetailTier.rank !== currentTier.rank && (
           <div className="tier-inspector-card" style={{ borderColor: `${activeDetailTier.color}40` }}>
             <div className="tier-inspector-header">
@@ -165,7 +172,6 @@ export default function RankRoadmapModal({ isOpen, onClose }) {
           </div>
         )}
 
-        {/* Full Rank Ladder */}
         <div className="rank-ladder-section">
           <div className="rank-ladder-header">
             <h4>Complete Hunter Hierarchy</h4>
@@ -234,7 +240,6 @@ export default function RankRoadmapModal({ isOpen, onClose }) {
           </div>
         </div>
 
-        {/* Modal Footer */}
         <div className="rank-modal-footer">
           <div className="rank-footer-stats">
             <span>Overall Hunter Level: <b>{Math.floor(xp / 10000) + 1}</b></span>

@@ -11,7 +11,6 @@ import {
   stopSpeech
 } from '../../services/newsService';
 
-// News Icons
 const NewspaperIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
     <path d="M0 2.5A1.5 1.5 0 0 1 1.5 1h11A1.5 1.5 0 0 1 14 2.5v10.528c0 .3-.05.654-.238.972h.738a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 1 1 0v9a1.5 1.5 0 0 1-1.5 1.5H1.497A1.497 1.497 0 0 1 0 13.5zM12 14c.37 0 .654-.211.855-.455L13 13.316V2.5a.5.5 0 0 0-.5-.5h-11a.5.5 0 0 0-.5.5v11c0 .278.223.5.497.5z" />
@@ -130,7 +129,6 @@ function NewsCard({ item, isSaved, onToggleBookmark, onRead, onTts }) {
 }
 
 export default function NewsHub() {
-  // Zustand Store Integration
   const customFeeds = useStore((state) => state.customNewsFeeds || DEFAULT_NEWS_FEEDS);
   const newsBookmarks = useStore((state) => state.newsBookmarks || []);
   const setNewsBookmarks = useStore((state) => state.setNewsBookmarks);
@@ -138,7 +136,6 @@ export default function NewsHub() {
   const setJournal = useStore((state) => state.setJournal);
   const addKnowledgeDoc = useStore((state) => state.addKnowledgeDocument);
 
-  // Local State
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -153,7 +150,6 @@ export default function NewsHub() {
   const [isFeedManagerOpen, setIsFeedManagerOpen] = useState(false);
   const [isBriefingModalOpen, setIsBriefingModalOpen] = useState(false);
 
-  // Custom Feed Form State
   const [newFeedUrl, setNewFeedUrl] = useState('');
   const [newFeedName, setNewFeedName] = useState('');
   const [newFeedCategory, setNewFeedCategory] = useState('Tech');
@@ -171,7 +167,6 @@ export default function NewsHub() {
     }
   }, [customFeeds]);
 
-  // Load news on mount
   useEffect(() => {
     loadNews();
     return () => {
@@ -184,7 +179,6 @@ export default function NewsHub() {
     loadNews();
   };
 
-  // Toggle bookmark in store
   const handleToggleBookmark = (article, e) => {
     if (e) e.stopPropagation();
     const isBookmarked = newsBookmarks.some((b) => b.id === article.id || b.url === article.url);
@@ -212,16 +206,13 @@ export default function NewsHub() {
     return newsBookmarks.some((b) => b.id === article.id || b.url === article.url);
   };
 
-  // Filter and search logic
   const filteredArticles = useMemo(() => {
     let list = selectedCategory === 'bookmarks' ? newsBookmarks : articles;
 
-    // Filter by Category
     if (selectedCategory !== 'all' && selectedCategory !== 'bookmarks') {
       list = list.filter((a) => a.category?.toLowerCase() === selectedCategory.toLowerCase());
     }
 
-    // Filter by Media Tier
     if (selectedTier !== 'all') {
       list = list.filter((a) => {
         if (a.tier === selectedTier) return true;
@@ -235,12 +226,10 @@ export default function NewsHub() {
       });
     }
 
-    // Filter by Language
     if (selectedLanguage !== 'all') {
       list = list.filter((a) => a.language === selectedLanguage);
     }
 
-    // Filter by Search Query
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       list = list.filter(
@@ -255,12 +244,10 @@ export default function NewsHub() {
     return list;
   }, [articles, newsBookmarks, selectedCategory, selectedTier, selectedLanguage, searchQuery]);
 
-  // Breaking headlines for ticker
   const breakingNewsItems = useMemo(() => {
     return articles.slice(0, 10);
   }, [articles]);
 
-  // Audio Text-to-Speech handler
   const handleToggleTts = (article) => {
     if (isTtsPlaying) {
       stopSpeech();
@@ -277,7 +264,6 @@ export default function NewsHub() {
     }
   };
 
-  // Send Article to E.O.M Journal
   const handleSendToJournal = (article) => {
     const summary = generateLocalSummary(article.title, article.content || article.description);
     const newEntry = {
@@ -295,7 +281,6 @@ export default function NewsHub() {
     alert('✅ Article successfully saved as an entry in your Journal!');
   };
 
-  // Save to AI Knowledge Base
   const handleSaveToKnowledge = (article) => {
     const summary = generateLocalSummary(article.title, article.content || article.description);
     const doc = {
@@ -315,7 +300,6 @@ export default function NewsHub() {
     alert('🧠 Article saved to AI Knowledge Base!');
   };
 
-  // Add Custom RSS Feed
   const handleAddFeed = (e) => {
     e.preventDefault();
     if (!newFeedUrl.trim() || !newFeedName.trim()) return;
@@ -347,7 +331,6 @@ export default function NewsHub() {
     loadNews();
   };
 
-  // Toggle Feed enabled status
   const handleToggleFeed = (id) => {
     const updated = customFeeds.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f));
     if (useStore.getState().setCustomNewsFeeds) {
@@ -357,7 +340,6 @@ export default function NewsHub() {
     }
   };
 
-  // Delete Custom Feed
   const handleDeleteFeed = (id) => {
     const updated = customFeeds.filter((f) => f.id !== id);
     if (useStore.getState().setCustomNewsFeeds) {
@@ -367,14 +349,12 @@ export default function NewsHub() {
     }
   };
 
-  // Generate Daily Morning Briefing
   const dailyBriefingArticles = useMemo(() => {
     return articles.slice(0, 6);
   }, [articles]);
 
   return (
     <div className="news-container">
-      {/* 1. Live Breaking News Ticker Bar */}
       {breakingNewsItems.length > 0 && (
         <div className="news-ticker-bar">
           <div className="news-ticker-label">
@@ -399,7 +379,6 @@ export default function NewsHub() {
         </div>
       )}
 
-      {/* 2. Header Section */}
       <div className="news-header-section">
         <div className="news-title-row">
           <div className="news-title-left">
@@ -443,7 +422,6 @@ export default function NewsHub() {
           </div>
         </div>
 
-        {/* 3. Controls & Filter Toolbar */}
         <div className="news-toolbar">
           <div className="news-search-box">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="var(--text-muted)" viewBox="0 0 16 16">
@@ -466,7 +444,6 @@ export default function NewsHub() {
           </div>
 
           <div className="news-toolbar-right">
-            {/* Language Switch */}
             <div style={{ display: 'flex', gap: '4px', background: 'var(--bg-input)', padding: '4px', borderRadius: '10px', border: '1px solid var(--border-light)' }}>
               <button
                 className={`news-btn ${selectedLanguage === 'all' ? 'active' : ''}`}
@@ -491,7 +468,6 @@ export default function NewsHub() {
               </button>
             </div>
 
-            {/* Layout Toggle */}
             <div style={{ display: 'flex', gap: '4px', background: 'var(--bg-input)', padding: '4px', borderRadius: '10px', border: '1px solid var(--border-light)' }}>
               <button
                 className={`news-btn ${layoutMode === 'grid' ? 'active' : ''}`}
@@ -521,7 +497,6 @@ export default function NewsHub() {
           </div>
         </div>
 
-        {/* 4. Category Filter Pills */}
         <div className="news-categories-bar">
           {NEWS_CATEGORIES.map((cat) => {
             const isActive = selectedCategory === cat.id;
@@ -544,7 +519,6 @@ export default function NewsHub() {
           })}
         </div>
 
-        {/* 4b. Source Tier Filter Pills */}
         <div className="news-tiers-bar">
           {SOURCE_TIERS.map((tier) => {
             const isActive = selectedTier === tier.id;
@@ -563,7 +537,6 @@ export default function NewsHub() {
         </div>
       </div>
 
-      {/* 5. Main Feed Content */}
       {loading ? (
         <div style={{ padding: '60px 0', textAlign: 'center', color: 'var(--text-muted)' }}>
           <div style={{ display: 'inline-block', marginBottom: '15px' }}>
@@ -593,10 +566,8 @@ export default function NewsHub() {
         </div>
       ) : (
         <>
-          {/* MAGAZINE LAYOUT */}
           {layoutMode === 'magazine' && filteredArticles.length > 0 && (
             <div className="news-magazine-layout">
-              {/* Featured Top Story */}
               {filteredArticles[0] && (
                 <div className="news-featured-hero" onClick={() => setActiveReaderArticle(filteredArticles[0])}>
                   <div
@@ -647,7 +618,6 @@ export default function NewsHub() {
                 </div>
               )}
 
-              {/* Sub Grid */}
               <div className="news-grid">
                 {filteredArticles.slice(1).map((item) => (
                   <NewsCard
@@ -663,7 +633,6 @@ export default function NewsHub() {
             </div>
           )}
 
-          {/* GRID LAYOUT */}
           {layoutMode === 'grid' && (
             <div className="news-grid">
               {filteredArticles.map((item) => (
@@ -679,7 +648,6 @@ export default function NewsHub() {
             </div>
           )}
 
-          {/* COMPACT LIST LAYOUT */}
           {layoutMode === 'compact' && (
             <div className="news-compact-list">
               {filteredArticles.map((item) => (
@@ -711,11 +679,9 @@ export default function NewsHub() {
         </>
       )}
 
-      {/* 6. DISTRACTION-FREE READER MODAL */}
       {activeReaderArticle && (
         <div className="news-modal-backdrop" onClick={() => { setActiveReaderArticle(null); stopSpeech(); setIsTtsPlaying(false); }}>
           <div className="news-reader-modal" onClick={(e) => e.stopPropagation()}>
-            {/* Header */}
             <div className="news-modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span className="news-source-tag">{activeReaderArticle.source}</span>
@@ -740,9 +706,7 @@ export default function NewsHub() {
               </button>
             </div>
 
-            {/* Body */}
             <div className="news-modal-body">
-              {/* Cover Image */}
               {activeReaderArticle.imageUrl && (
                 <div
                   className="news-reader-hero"
@@ -754,9 +718,7 @@ export default function NewsHub() {
 
               <h1 className="news-reader-title">{activeReaderArticle.title}</h1>
 
-              {/* Action Toolbar */}
               <div className="news-reader-action-bar">
-                {/* Audio TTS Control */}
                 <div className="news-audio-player">
                   <button
                     className={`news-btn ${isTtsPlaying ? 'primary' : ''}`}
@@ -776,7 +738,6 @@ export default function NewsHub() {
                   )}
                 </div>
 
-                {/* Font Size & Store Actions */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', background: 'var(--bg-card)', borderRadius: '8px', border: '1px solid var(--border-light)' }}>
                     <button
@@ -838,7 +799,6 @@ export default function NewsHub() {
                 </div>
               </div>
 
-              {/* AI Key Takeaways Box */}
               {(() => {
                 const summary = generateLocalSummary(activeReaderArticle.title, activeReaderArticle.content || activeReaderArticle.description);
                 return (
@@ -864,7 +824,6 @@ export default function NewsHub() {
                 );
               })()}
 
-              {/* Main Content */}
               <div className={`news-reader-article-text font-${readerFontSize}`}>
                 <p style={{ fontWeight: 600, fontSize: '1.1em', color: 'var(--text-main)' }}>
                   {activeReaderArticle.description}
@@ -880,7 +839,6 @@ export default function NewsHub() {
         </div>
       )}
 
-      {/* 7. DAILY MORNING BRIEFING MODAL */}
       {isBriefingModalOpen && (
         <div className="news-modal-backdrop" onClick={() => setIsBriefingModalOpen(false)}>
           <div className="news-reader-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '750px' }}>
@@ -923,7 +881,6 @@ export default function NewsHub() {
         </div>
       )}
 
-      {/* 8. CUSTOM RSS FEED MANAGER MODAL */}
       {isFeedManagerOpen && (
         <div className="news-modal-backdrop" onClick={() => setIsFeedManagerOpen(false)}>
           <div className="news-reader-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '750px' }}>
@@ -936,7 +893,6 @@ export default function NewsHub() {
             </div>
 
             <div className="news-modal-body">
-              {/* Add Feed Form */}
               <form onSubmit={handleAddFeed} style={{ background: 'var(--bg-input)', padding: '18px', borderRadius: '14px', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <h4 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-main)' }}>Add Custom RSS Feed</h4>
 
@@ -987,7 +943,6 @@ export default function NewsHub() {
                 </button>
               </form>
 
-              {/* Feed List */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
                 <h4 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-main)' }}>Available Global Feeds ({customFeeds.length})</h4>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Top Media Outlets & Fact Standard Sources</span>

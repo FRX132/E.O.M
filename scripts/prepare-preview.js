@@ -10,14 +10,12 @@ const distPreviewDir = path.join(__dirname, '../dist/preview');
 const rootApiDir = path.join(__dirname, '../api');
 
 try {
-  console.log('📦 Preparing Preview Page in dist/preview for Vercel...');
+  console.log('Preparing preview page in dist/preview');
 
-  // 1. Ensure dist/preview exists
   if (!fs.existsSync(distPreviewDir)) {
     fs.mkdirSync(distPreviewDir, { recursive: true });
   }
 
-  // 2. Copy all files from Preview Page to dist/preview (except .vercel folder)
   const files = fs.readdirSync(previewSrcDir);
   for (const file of files) {
     if (file === '.vercel' || file === '.git' || file === 'node_modules') continue;
@@ -32,7 +30,6 @@ try {
     }
   }
 
-  // 3. Ensure root api/validate.js exists for Vercel Serverless
   if (!fs.existsSync(rootApiDir)) {
     fs.mkdirSync(rootApiDir, { recursive: true });
   }
@@ -42,7 +39,7 @@ try {
     fs.copyFileSync(apiSrc, apiDest);
   }
 
-  console.log('✅ Preview Page successfully prepared in dist/preview and root api/!');
+  console.log('Preview page ready in dist/preview and api/');
 } catch (err) {
   console.error('Error preparing Preview Page:', err);
   process.exit(1);

@@ -10,10 +10,6 @@ const MAX_ORBIT_RADIUS = 650;
 const ORBIT_RADIUS_PER_ITEM = 60;
 const MAX_VISIBLE_EXPENSES = 15;
 
-// ---------------------------------------------------------------------------
-// Node & edge factories
-// ---------------------------------------------------------------------------
-
 export const createRootNode = () => ({
   id: ROOT_NODE_ID,
   type: 'category',
@@ -52,10 +48,6 @@ export const getOrbitPosition = (center, index, total) => {
     y: center.y + Math.sin(angle) * radius
   };
 };
-
-// ---------------------------------------------------------------------------
-// Cluster definitions
-// ---------------------------------------------------------------------------
 
 /**
  * Returns all canvas clusters derived from the current store state.
@@ -220,10 +212,6 @@ export const buildClusters = (store) => {
   ];
 };
 
-// ---------------------------------------------------------------------------
-// Layout builders
-// ---------------------------------------------------------------------------
-
 /** Builds the full default "solar constellation" layout from scratch. */
 export const buildDefaultLayout = (store) => {
   const nodes = [createRootNode()];
@@ -258,11 +246,20 @@ export const buildDefaultLayout = (store) => {
  *   itself into the store, so always returning a new array would cause a save → sync loop.
  * Returns `nodes` and the new edges to append.
  */
+const shallowEqual = (a, b) => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((k) => a[k] === b[k]);
+};
+
 export const syncLayoutWithStore = (currentNodes, store) => {
   const nodeIndexById = new Map(currentNodes.map((n, i) => [n.id, i]));
   const nodes = [...currentNodes];
   const newEdges = [];
   let hasNewNodes = false;
+  let hasChangedData = false;
 
   const addNode = (node) => {
     nodeIndexById.set(node.id, nodes.length);
@@ -292,10 +289,15 @@ export const syncLayoutWithStore = (currentNodes, store) => {
         newEdges.push(createItemEdge(cluster, id));
       } else {
         const existing = nodes[existingIndex];
-        nodes[existingIndex] = { ...existing, data: { ...existing.data, ...data, clusterId: cluster.id } };
+        const nextData = { ...existing.data, ...data, clusterId: cluster.id };
+        if (!shallowEqual(existing.data, nextData)) {
+          nodes[existingIndex] = { ...existing, data: nextData };
+          hasChangedData = true;
+        }
       }
     });
   });
 
-  return { nodes: hasNewNodes ? nodes : currentNodes, newEdges };
+  // Same array when nothing changed, so React Flow does not re-render or re-save.
+  return { nodes: hasNewNodes || hasChangedData ? nodes : currentNodes, newEdges };
 };

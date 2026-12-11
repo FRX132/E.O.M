@@ -53,7 +53,6 @@ self.addEventListener('message', async (event) => {
 
             let generatedText = output[0].generated_text;
 
-            // Robustly extract only the generated response
             if (generatedText.startsWith(prompt)) {
                 generatedText = generatedText.substring(prompt.length).trim();
             } else {

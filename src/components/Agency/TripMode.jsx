@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useStore } from '../../store';
 import Globe from 'react-globe.gl';
+import { toLocalDateStr } from '../../services/dateUtils';
 
 const GlobeIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" className="bi bi-globe" viewBox="0 0 16 16">
@@ -25,7 +26,6 @@ export default function TripMode() {
   const [newType, setNewType] = useState('Vacation');
   const [isResolving, setIsResolving] = useState(false);
 
-  // Edit states for past trips
   const [editingId, setEditingId] = useState(null);
   const [editLocation, setEditLocation] = useState('');
   const [editDate, setEditDate] = useState('');
@@ -69,7 +69,7 @@ export default function TripMode() {
           ...t,
           location: editLocation.trim(),
           resolvedCountry: finalCountry,
-          date: editDate || new Date().toISOString().split('T')[0],
+          date: editDate || toLocalDateStr(),
           notes: editNotes.trim(),
           type: editType
         };
@@ -87,12 +87,10 @@ export default function TripMode() {
   const containerRef = useRef();
 
   useEffect(() => {
-    // Load country polygons from a raw GeoJSON
     fetch('https://raw.githubusercontent.com/vasturiano/react-globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson')
       .then(res => res.json())
       .then(data => setCountries(data));
 
-    // Measure container for globe width
     const measure = () => {
       if (containerRef.current) {
         setGlobeWidth(containerRef.current.clientWidth);
@@ -123,7 +121,6 @@ export default function TripMode() {
     let finalCountry = newLocation.trim();
 
     try {
-      // Fetch English country name using OpenStreetMap Nominatim
       const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(newLocation.trim())}&format=json&accept-language=en&addressdetails=1&limit=1`);
       const data = await res.json();
       if (data && data.length > 0 && data[0].address && data[0].address.country) {
@@ -137,7 +134,7 @@ export default function TripMode() {
       id: window.crypto.randomUUID(),
       location: newLocation.trim(),
       resolvedCountry: finalCountry,
-      date: newDate || new Date().toISOString().split('T')[0],
+      date: newDate || toLocalDateStr(),
       notes: newNotes.trim(),
       type: newType,
       createdAt: new Date().toISOString()
@@ -186,7 +183,6 @@ export default function TripMode() {
         <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>Your Interactive Travel Globe</p>
       </div>
 
-      {/* 3D GLOBE CONTAINER */}
       <div style={{
         width: '100%',
         height: '450px',
@@ -388,7 +384,6 @@ export default function TripMode() {
                 </div>
               ) : (
                 <>
-                  {/* Type Badge */}
                   <div style={{ position: 'absolute', top: '20px', right: '20px', background: 'var(--bg-input)', padding: '4px 10px', borderRadius: '20px', fontSize: '0.7rem', fontWeight: 600, color: getBadgeColor(trip.type), border: `1px solid ${getBadgeColor(trip.type)}40` }}>
                     {trip.type}
                   </div>

@@ -56,6 +56,11 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            // React first: otherwise it is pulled into whichever manual chunk needs it
+            // (it ended up in vendor-3d-globe, so the 1.8 MB globe loaded on every start).
+            if (/node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|zustand)[\\/]/.test(id)) {
+              return 'vendor-react';
+            }
             if (id.includes('three') || id.includes('globe.gl') || id.includes('react-globe.gl')) {
               return 'vendor-3d-globe';
             }

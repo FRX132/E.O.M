@@ -1,9 +1,12 @@
-// Imports 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../store';
 import { ALL_WIDGET_CONFIGS, DASHBOARD_PRESETS, DEFAULT_ORDER, LAYOUT_THEMES } from '../../constants';
 import '../Styles/Overview.css';
+import { toLocalDateStr } from '../../services/dateUtils';
+import { encryptSyncPayload, decryptSyncPayload, MIN_SYNC_PASSPHRASE_LENGTH } from '../../services/vaultCrypto';
+import { flushStorage } from '../../services/persistentStorage';
+import AppLockSettings from './AppLockSettings';
 
 const SettingsIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
@@ -12,7 +15,6 @@ const SettingsIcon = () => (
   </svg>
 );
 
-// 
 const DATA_KEYS = [
   'profile',
   'activeQuests',
@@ -169,36 +171,6 @@ export default function ProfileSettings() {
   const [isEditingIp, setIsEditingIp] = useState(false);
   const [syncPassphrase, setSyncPassphrase] = useState('');
 
-  // E2EE Symmetric helper for Cloud Sync
-  const encryptWithPassphrase = (plaintext, passphrase) => {
-    if (!passphrase) return plaintext; // If no passphrase, don't encrypt (backwards compatible)
-    let result = '';
-    for (let i = 0; i < plaintext.length; i++) {
-      const charCode = plaintext.charCodeAt(i) ^ passphrase.charCodeAt(i % passphrase.length);
-      result += String.fromCharCode(charCode);
-    }
-    return 'E2EE_' + btoa(unescape(encodeURIComponent(result)));
-  };
-
-  const decryptWithPassphrase = (ciphertext, passphrase) => {
-    if (!ciphertext || !ciphertext.startsWith('E2EE_')) return ciphertext; // Backwards compatible
-    if (!passphrase) {
-      throw new Error('This sync file is encrypted. Enter the correct passphrase.');
-    }
-    const cleanCipher = ciphertext.replace(/^E2EE_/, '');
-    try {
-      const decoded = decodeURIComponent(escape(atob(cleanCipher)));
-      let result = '';
-      for (let i = 0; i < decoded.length; i++) {
-        const charCode = decoded.charCodeAt(i) ^ passphrase.charCodeAt(i % passphrase.length);
-        result += String.fromCharCode(charCode);
-      }
-      return result;
-    } catch {
-      throw new Error('Decryption failed. Please check your passphrase.');
-    }
-  };
-
   useEffect(() => {
     if (window.electronAPI && window.electronAPI.getLocalIP) {
       window.electronAPI.getLocalIP().then((ip) => {
@@ -228,12 +200,17 @@ export default function ProfileSettings() {
   };
 
   const handleCreateSync = async () => {
+    // Data is uploaded to a public paste service -> encryption is mandatory
+    if (syncPassphrase.trim().length < MIN_SYNC_PASSPHRASE_LENGTH) {
+      alert(`Please choose a sync passphrase with at least ${MIN_SYNC_PASSPHRASE_LENGTH} characters. Your data is uploaded to a public service and is always encrypted.`);
+      return;
+    }
     setIsSyncing(true);
     try {
       const state = useStore.getState();
       const sanitizedState = sanitizeStateForSync(state);
       const payloadStr = JSON.stringify(sanitizedState);
-      const encryptedPayload = encryptWithPassphrase(payloadStr, syncPassphrase.trim());
+      const encryptedPayload = await encryptSyncPayload(payloadStr, syncPassphrase.trim());
 
       const res = await fetch('https://api.pastes.dev/post', {
         method: 'POST',
@@ -285,7 +262,7 @@ export default function ProfileSettings() {
         }
 
         try {
-          decryptedText = decryptWithPassphrase(rawText, pass.trim());
+          decryptedText = await decryptSyncPayload(rawText, pass.trim());
         } catch (err) {
           alert(err.message || 'Decryption failed.');
           setIsRestoring(false);
@@ -318,7 +295,7 @@ export default function ProfileSettings() {
         useStore.setState(mergedState);
         alert('🎉 Data successfully loaded and synced!');
         setInputSyncCode('');
-        window.location.reload();
+        flushStorage().then(() => window.location.reload());
       } else {
         alert('Invalid sync file structure.');
       }
@@ -329,7 +306,6 @@ export default function ProfileSettings() {
       setIsRestoring(false);
     }
   };
-
 
   const presets = [
     { name: 'Original', color: '#d48f48' },
@@ -403,7 +379,7 @@ export default function ProfileSettings() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `life_os_backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `life_os_backup_${toLocalDateStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -428,7 +404,7 @@ export default function ProfileSettings() {
       if (data && data.profile) {
         useStore.setState(data);
         alert('Data imported successfully!');
-        window.location.reload();
+        flushStorage().then(() => window.location.reload());
       } else {
         alert('Invalid backup structure. The backup must contain a profile object.');
       }
@@ -446,7 +422,7 @@ export default function ProfileSettings() {
           if (data && data.profile) {
             useStore.setState(data);
             alert('Data imported successfully!');
-            window.location.reload();
+            flushStorage().then(() => window.location.reload());
           } else {
             alert('Invalid backup file structure!');
           }
@@ -466,7 +442,7 @@ export default function ProfileSettings() {
         if (data && data.profile) {
           useStore.setState(data);
           alert('Data imported successfully!');
-          window.location.reload();
+          flushStorage().then(() => window.location.reload());
         } else {
           alert('Invalid backup file structure!');
         }
@@ -510,7 +486,6 @@ export default function ProfileSettings() {
       <div className="premium-card" style={{ padding: '0', overflow: 'hidden' }}>
         <div className="settings-container-flex">
 
-          {/* Settings Sidebar */}
           <div className="settings-sidebar">
             {[
               { id: 'profile', label: '👤 Profile & Metrics' },
@@ -530,13 +505,11 @@ export default function ProfileSettings() {
             ))}
           </div>
 
-          {/* Settings Active Panel */}
           <div className="settings-panel">
 
             {activeTab === 'profile' && (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }} className="settings-responsive-grid">
-                  {/* Column 1: Personal Data */}
                   <div>
                     <h3 style={{ fontSize: '1rem', marginBottom: '20px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                       👤 Authentication Cache
@@ -570,17 +543,8 @@ export default function ProfileSettings() {
                       </select>
                     </div>
 
-                    <div className="form-group">
-                      <label className="form-label">Vault Password</label>
-                      <input
-                        name="password"
-                        type="password"
-                        className="notion-input"
-                        value={profile.password}
-                        onChange={handleChange}
-                        placeholder="••••••••"
-                      />
-                    </div>
+                    {/* App lock: the password is stored as a hash, never in the profile */}
+                    <AppLockSettings />
 
                     <div className="form-group">
                       <label className="form-label">Profile & Cover Media</label>
@@ -658,7 +622,6 @@ export default function ProfileSettings() {
                     </div>
                   </div>
 
-                  {/* Column 2: Physical Metrics */}
                   <div>
                     <h3 style={{ fontSize: '1rem', marginBottom: '20px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                       ⚖️ Physical Metrics & Demographics
@@ -779,7 +742,6 @@ export default function ProfileSettings() {
 
                 <div style={{ borderTop: '1px solid var(--border-color)', margin: '20px 0' }}></div>
 
-                {/* Goals */}
                 <div>
                   <h3 style={{ fontSize: '1rem', marginBottom: '20px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     🏔️ Life Objectives
@@ -809,7 +771,6 @@ export default function ProfileSettings() {
 
             {activeTab === 'appearance' && (
               <>
-                {/* Dynamic Color Customization Section */}
                 <div>
                   <h3 style={{ fontSize: '1rem', marginBottom: '20px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     🎨 Interface Aesthetics
@@ -890,7 +851,6 @@ export default function ProfileSettings() {
                     </div>
                   </div>
 
-                  {/* Advanced Design System Panel */}
                   {useStore.getState().designSettings.enabled && (
                     <div className="design-mode-panel" style={{
                       padding: '25px',
@@ -1072,7 +1032,6 @@ export default function ProfileSettings() {
                               ✨ Aurora UI
                             </button>
                             
-                            {/* Retro ReallyGoodDesigns Presets */}
                             <button
                               type="button"
                               className="notion-button secondary"
@@ -1184,7 +1143,6 @@ export default function ProfileSettings() {
 
             {activeTab === 'layout' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                {/* Header & Actions */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', borderBottom: '1px solid var(--border-color)', paddingBottom: '20px' }}>
                   <div>
                     <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -1216,7 +1174,6 @@ export default function ProfileSettings() {
                   </div>
                 </div>
 
-                {/* Presets Bar */}
                 <div>
                   <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
                     Schnell-Profile (Presets)
@@ -1237,7 +1194,6 @@ export default function ProfileSettings() {
                   </div>
                 </div>
 
-                {/* Sub Tabs */}
                 <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--border-light)', paddingBottom: '12px' }}>
                   <button
                     type="button"
@@ -1265,7 +1221,6 @@ export default function ProfileSettings() {
                   </button>
                 </div>
 
-                {/* SUB TAB 1: WIDGETS & ORDER */}
                 {layoutSubTab === 'widgets' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '6px' }}>
@@ -1374,10 +1329,8 @@ export default function ProfileSettings() {
                   </div>
                 )}
 
-                {/* SUB TAB 2: DESIGN & GEOMETRY */}
                 {layoutSubTab === 'design' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-                    {/* Layout Themes */}
                     <div>
                       <div style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '10px' }}>
                         Home Interface Theme
@@ -1404,7 +1357,6 @@ export default function ProfileSettings() {
                       </div>
                     </div>
 
-                    {/* Hero Style */}
                     <div>
                       <div style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '10px' }}>
                         Hero Banner Darstellung
@@ -1431,7 +1383,6 @@ export default function ProfileSettings() {
                       </div>
                     </div>
 
-                    {/* Accent Color */}
                     <div>
                       <div style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '10px' }}>
                         Dashboard Akzentfarbe
@@ -1465,7 +1416,6 @@ export default function ProfileSettings() {
                       </div>
                     </div>
 
-                    {/* Grid Columns */}
                     <div>
                       <div style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '10px' }}>
                         Grid Spaltenanzahl
@@ -1494,7 +1444,6 @@ export default function ProfileSettings() {
                   </div>
                 )}
 
-                {/* SUB TAB 3: STATS & OBJECTIVES */}
                 {layoutSubTab === 'stats' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                     <div>
@@ -1690,7 +1639,6 @@ export default function ProfileSettings() {
                   )}
                 </div>
 
-                {/* Cloud Sync Section */}
                 <div style={{ padding: '20px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '30px' }}>
                   <h3 style={{ fontSize: '0.95rem', margin: '0 0 10px 0', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     📲 Mobile & Web Cloud Sync
@@ -1721,10 +1669,10 @@ export default function ProfileSettings() {
                       className="notion-input"
                       value={syncPassphrase}
                       onChange={(e) => setSyncPassphrase(e.target.value)}
-                      placeholder="Choose a passphrase (Optional)..."
+                      placeholder={`Choose a passphrase (min. ${MIN_SYNC_PASSPHRASE_LENGTH} characters)...`}
                     />
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
-                      Your data will be encrypted client-side using this passphrase before being uploaded.
+                      Required. Your data is encrypted on this device (AES-256-GCM) before it is uploaded.
                     </span>
                   </div>
 
@@ -1901,7 +1849,6 @@ export default function ProfileSettings() {
                   </div>
                 </div>
 
-                {/* Auto-Backup Directory Section */}
                 <div style={{ padding: '15px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                     <h4 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-main)' }}>🔄 Live Auto-Backup Directory</h4>
@@ -1970,7 +1917,7 @@ export default function ProfileSettings() {
                         fontSize: '0.85rem',
                         textAlign: 'center'
                       }}>
-                      🚪 Log Out
+                      🔒 Lock E.O.M
                     </button>
                   </div>
 
@@ -1982,7 +1929,7 @@ export default function ProfileSettings() {
                         const confirmed = window.confirm("This will clear your local temporary cache to fix any display typos from old versions. Your main database will remain. Continue?");
                         if (confirmed) {
                           localStorage.clear();
-                          window.location.reload();
+                          flushStorage().then(() => window.location.reload());
                         }
                       }}
                       style={{

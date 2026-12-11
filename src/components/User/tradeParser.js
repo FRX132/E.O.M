@@ -1,4 +1,4 @@
-// ── Trade Report Importer Utility Functions ──────────────
+import { toLocalDateStr } from '../../services/dateUtils';
 
 const KEYWORDS = {
   symbol: ['symbol', 'pair', 'ticker', 'asset', 'instrument', 'contract', 'währungspaar', 'wertpapier', 'wkn', 'isin'],
@@ -22,7 +22,6 @@ export function parseCSV(text) {
   
   const cleanText = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   
-  // Detect separator (comma, semicolon, or tab)
   const firstLines = cleanText.split('\n').slice(0, 5);
   let commas = 0, semicolons = 0, tabs = 0;
   for (const line of firstLines) {
@@ -88,7 +87,6 @@ export function detectMappings(rows) {
   const headers = rows[headerRowIndex] || [];
   const mappings = {};
   
-  // Initialize
   for (const key in KEYWORDS) {
     mappings[key] = -1;
   }
@@ -103,7 +101,6 @@ export function detectMappings(rows) {
     }
   }
   
-  // Second pass: contains check
   for (let i = 0; i < headers.length; i++) {
     const header = headers[i].toLowerCase().trim();
     for (const key in KEYWORDS) {
@@ -129,9 +126,7 @@ export function mapCsvRowsToTrades(rows, mappings, startRowIndex) {
     const row = rows[r];
     if (row.length === 0) continue;
     
-    // Get fields
     const symbol = mappings.symbol !== -1 ? (row[mappings.symbol] || '') : '';
-    // Skip empty lines
     if (!symbol) continue;
     
     let typeVal = mappings.type !== -1 ? (row[mappings.type] || 'Long') : 'Long';
@@ -146,7 +141,7 @@ export function mapCsvRowsToTrades(rows, mappings, startRowIndex) {
     const size = mappings.size !== -1 ? (row[mappings.size] || '') : '';
     const pnl = mappings.pnl !== -1 ? (row[mappings.pnl] || '') : '';
     
-    let date = new Date().toISOString().split('T')[0];
+    let date = toLocalDateStr();
     if (mappings.date !== -1 && row[mappings.date]) {
       const rawDate = row[mappings.date].trim();
       const cleanDate = rawDate.replace(/\./g, '-').replace(/\//g, '-');
@@ -158,7 +153,6 @@ export function mapCsvRowsToTrades(rows, mappings, startRowIndex) {
         if (num2 > 12 && num1 <= 12) {
           date = `${parts[2]}-${String(num1).padStart(2, '0')}-${String(num2).padStart(2, '0')}`;
         } else {
-          // Default DD-MM-YYYY to YYYY-MM-DD
           date = `${parts[2]}-${String(parts[1]).padStart(2, '0')}-${String(parts[0]).padStart(2, '0')}`;
         }
       } else if (parts[0] && parts[0].length === 4) {
@@ -209,7 +203,6 @@ export function parseJSON(text) {
     }
     
     return items.map(item => {
-      // Standardize fields
       const symbol = item.symbol || item.ticker || item.pair || '';
       let type = 'Long';
       const typeVal = String(item.type || item.action || item.direction || 'Long').toLowerCase();
@@ -225,7 +218,7 @@ export function parseJSON(text) {
         exit: String(item.exit ?? item.close ?? item.exitPrice ?? ''),
         size: String(item.size ?? item.qty ?? item.quantity ?? item.lots ?? ''),
         pnl: String(item.pnl ?? item.profit ?? item.gain ?? ''),
-        date: item.date || new Date().toISOString().split('T')[0],
+        date: item.date || toLocalDateStr(),
         notes: item.notes || item.comment || 'Imported from JSON'
       };
     }).filter(t => t.symbol);
@@ -261,7 +254,6 @@ export function parseUnstructuredText(text) {
     
     if (!symbolMatch) continue;
 
-    // 1. Extract labeled data first
     let size = 1;
     let sizeFound = false;
     const sizeMatch = trimmed.match(sizeLabelRegex);
@@ -278,7 +270,6 @@ export function parseUnstructuredText(text) {
       pnlFound = true;
     }
 
-    // 2. Preprocess string to strip dates, times, and labeled items
     let lineForNumbers = trimmed;
     if (dateMatch) {
       lineForNumbers = lineForNumbers.replace(dateMatch[0], ' ');
@@ -291,7 +282,6 @@ export function parseUnstructuredText(text) {
       lineForNumbers = lineForNumbers.replace(pnlMatch[0], ' ');
     }
 
-    // 3. Find remaining generic numbers
     const numbers = [];
     let numMatch;
     const localNumRegex = /([+-]?\b\d+(?:\.\d+)?\b)/g;
@@ -304,7 +294,7 @@ export function parseUnstructuredText(text) {
       });
     }
     
-    let date = new Date().toISOString().split('T')[0];
+    let date = toLocalDateStr();
     if (dateMatch) {
       let dateStr = dateMatch[0].replace(/\./g, '-').replace(/\//g, '-');
       const parts = dateStr.split('-');
@@ -324,7 +314,6 @@ export function parseUnstructuredText(text) {
       }
     }
     
-    // 4. Map PnL if not already found from label
     if (!pnlFound) {
       let pnlIndex = numbers.findIndex(n => n.str.startsWith('+') || n.str.startsWith('-'));
       if (pnlIndex === -1 && numbers.length >= 2) {
@@ -336,7 +325,6 @@ export function parseUnstructuredText(text) {
       }
     }
     
-    // 5. Map Entry, Exit, and Size from remaining numbers
     let entry = 0;
     let exit = 0;
     
@@ -368,7 +356,6 @@ export function parseUnstructuredText(text) {
       }
     }
     
-    // Estimate exit if missing
     if (entry > 0 && exit === 0 && pnl !== 0) {
       if (type === 'Long') {
         exit = entry + (pnl / size);

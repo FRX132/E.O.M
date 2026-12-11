@@ -1,5 +1,3 @@
-/* Timetable Stylesheet */
-
 .timetable-wrapper {
   animation: bodyFadeIn 0.5s ease-out;
 }
@@ -109,8 +107,6 @@
   border-color: var(--primary);
   color: var(--primary);
 }
-
-/* Time Block Cards */
 .timetable-block-card {
   position: relative;
   border-radius: 12px;
@@ -260,8 +256,6 @@
   opacity: 1;
 }
 
-/* --- macOS/iOS Native Reminders Modal Layout --- */
-
 .timetable-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -294,8 +288,6 @@
 .mac-modal-form {
   padding: 20px;
 }
-
-/* Header Text Fields */
 .mac-text-fields-group {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -419,7 +411,7 @@
   outline: none;
   cursor: pointer;
   text-align: right;
-  direction: rtl; /* Align dropdown options to the right */
+  direction: rtl;
   padding: 4px;
 }
 
@@ -460,8 +452,6 @@
 .mac-color-circle.pink { background-color: #ec4899; }
 .mac-color-circle.yellow { background-color: #eab308; }
 .mac-color-circle.red { background-color: #ef4444; }
-
-/* Buttons Footer */
 .mac-footer-actions {
   display: flex;
   justify-content: flex-end;
@@ -500,8 +490,6 @@
 .mac-btn-save:hover {
   filter: brightness(1.15);
 }
-
-/* Light Mode Overrides for macOS Modal */
 :root[data-theme="light"] .timetable-modal-content {
   background: #ffffff;
   border-color: rgba(0, 0, 0, 0.1);
@@ -585,8 +573,6 @@
   border-top-color: rgba(0, 0, 0, 0.08);
 }
 
-/* --- Wiederholend (Recurring) Option Styles --- */
-
 .mac-row-vertical {
   flex-direction: column;
   align-items: flex-start;
@@ -626,8 +612,6 @@
   color: #ffffff;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 40%, transparent);
 }
-
-/* Light mode overrides for weekday selector */
 :root[data-theme="light"] .mac-weekday-pill {
   background: rgba(0, 0, 0, 0.04);
   border-color: rgba(0, 0, 0, 0.06);
@@ -695,8 +679,6 @@
 .mac-switch-checkbox:checked + .mac-switch-slider:before {
   transform: translateX(20px);
 }
-
-/* --- macOS Confirm Dialog --- */
 .mac-confirm-dialog {
   max-width: 340px !important;
 }

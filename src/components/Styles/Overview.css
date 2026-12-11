@@ -4,8 +4,6 @@
   padding: 0 0 20px 0;
   animation: fadeIn 0.5s ease-out;
 }
-
-/* Hero Section - Compact Viewport Optimized */
 .overview-hero {
   position: relative;
   height: 200px;
@@ -22,13 +20,19 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  /* Shown while the image loads or when it cannot load (offline) */
+  background:
+    radial-gradient(120% 140% at 85% 0%, rgba(var(--primary-rgb), 0.22), transparent 60%),
+    linear-gradient(180deg, var(--bg-card), var(--bg-main));
 }
 
 .hero-cover img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   filter: brightness(0.9);
+  color: transparent; /* hide the alt text of a broken image */
 }
 
 .change-cover-btn {
@@ -151,6 +155,7 @@
 
 .hero-stat-item {
   text-align: right;
+  white-space: nowrap;
 }
 
 .stat-value {
@@ -166,10 +171,8 @@
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.05em;
 }
-
-/* Rank & XP Styles */
 .rank-badge-container {
   display: flex;
   flex-direction: column;
@@ -178,6 +181,7 @@
 }
 
 .rank-label {
+  white-space: nowrap;
   font-size: 0.65rem;
   font-weight: 800;
   color: var(--text-muted);
@@ -206,13 +210,6 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-}
-
-.xp-label {
-  font-size: 0.7rem;
-  font-weight: 800;
-  color: var(--text-main);
-  letter-spacing: 1px;
 }
 
 .xp-value-text {
@@ -246,8 +243,6 @@
   text-align: right;
   letter-spacing: 0.5px;
 }
-
-/* Year Progress */
 .year-progress-container {
   background: var(--bg-card-alt);
   border: 1px solid var(--border-color);
@@ -331,8 +326,6 @@
   background: #fff;
   box-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
 }
-
-/* Grid & Viewport Containment */
 .overview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
@@ -358,7 +351,6 @@
 }
 
 .overview-card:hover {
-  transform: translateY(-4px);
   box-shadow: var(--shadow-float);
 }
 
@@ -408,8 +400,6 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
-
-/* Habit Circle */
 .progress-circle-wrapper {
   flex: 1;
   display: flex;
@@ -476,8 +466,6 @@
   font-size: 0.85rem;
   color: var(--text-muted);
 }
-
-/* Expense Card */
 .finance-content {
   display: flex;
   flex-direction: column;
@@ -526,13 +514,6 @@
   color: var(--orange-text);
 }
 
-.stat-label {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
 .mini-expense {
   display: flex;
   justify-content: space-between;
@@ -540,8 +521,6 @@
   padding: 8px 0;
   border-top: 1px solid var(--border-color);
 }
-
-/* Lists */
 .mini-list {
   list-style: none;
   padding: 0;
@@ -575,8 +554,6 @@
   font-style: italic;
   text-align: center;
 }
-
-/* Common Action Button */
 .card-action {
   margin-top: 20px;
   background: rgba(255, 255, 255, 0.05);
@@ -594,8 +571,6 @@
   color: white;
   border-color: var(--primary);
 }
-
-/* Footer Grid */
 .overview-footer-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
@@ -610,8 +585,6 @@
   line-height: 1.6;
   font-weight: 500;
 }
-
-/* Rule Card Specifics */
 .rule-card {
   border: 1px solid rgba(var(--primary-rgb), 0.2) !important;
   background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.05), var(--bg-card)) !important;
@@ -642,8 +615,6 @@
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
-/* Time & Date Row */
 .time-date-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -651,8 +622,6 @@
   margin-bottom: 25px;
   padding: 0 40px;
 }
-
-/* Clock Card */
 .clock-card {
   display: flex;
   justify-content: center;
@@ -701,11 +670,10 @@
   text-transform: uppercase;
   letter-spacing: 2px;
 }
-
-/* Calendar Card */
 .calendar-card {
   padding: 20px 30px;
   min-height: 250px;
+  max-height: none; /* the generic 380px card cap cut off the last week */
 }
 
 .calendar-widget {
@@ -766,7 +734,9 @@
 }
 
 .cal-day {
-  aspect-ratio: 1;
+  aspect-ratio: auto;
+  min-height: 34px;
+  height: clamp(34px, 3.4vw, 46px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -788,8 +758,8 @@
 }
 
 .cal-day:not(.empty):hover {
-  background: var(--bg-card-alt);
-  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--border-color); /* no border -> no 1px layout shift */
 }
 
 .cal-day.today {
@@ -819,7 +789,7 @@
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 20px;
   padding: 24px 20px;
-  background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0) 100%);
+  background: linear-gradient(180deg, var(--inset-shade) 0%, transparent 100%);
 }
 
 .sync-item {
@@ -872,10 +842,10 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-input);
   padding: 3px 6px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border-color);
 }
 
 .stats-mode-btn {
@@ -895,7 +865,7 @@
 
 .stats-mode-btn:hover {
   color: var(--text-main);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-card-alt);
 }
 
 .stats-mode-btn.active {
@@ -910,7 +880,7 @@
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 16px;
   padding: 20px;
-  background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0) 100%);
+  background: linear-gradient(180deg, var(--inset-shade) 0%, transparent 100%);
 }
 
 .sync-ring-item {
@@ -976,7 +946,7 @@
   padding: 12px 20px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0) 100%);
+  background: linear-gradient(180deg, var(--inset-shade) 0%, transparent 100%);
 }
 
 .sync-pill-item {
@@ -1020,7 +990,7 @@
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
   padding: 16px 20px;
-  background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0) 100%);
+  background: linear-gradient(180deg, var(--inset-shade) 0%, transparent 100%);
 }
 
 .sync-tile-item {
@@ -1067,9 +1037,6 @@
   overflow: hidden;
   margin-top: 4px;
 }
-
-
-/* Responsiveness Media Queries */
 @media (max-width: 1024px) {
   .overview-grid {
     grid-template-columns: 1fr;
@@ -1203,8 +1170,6 @@
     height: 3px !important;
   }
 }
-
-/* ================= OVERVIEW LAYOUT THEMES ================= */
 
 /* Theme 1: Minimal */
 .layout-theme-1 .hero-cover {
@@ -1352,8 +1317,6 @@
     font-size: 0.7rem;
   }
 }
-
-/* ================= NEO-BRUTALISM (THEME 3) LAYOUT ADJUSTMENTS ================= */
 .layout-theme-3 .overview-control-btn {
   border-radius: 0 !important;
   border: 3px solid var(--border-color) !important;
@@ -1405,8 +1368,6 @@
   border-top-right-radius: 0 !important;
   border-bottom: 3px solid var(--border-color) !important;
 }
-
-/* Habit Tracker Widget Tasks in Overview */
 .habit-widget-content {
   display: flex;
   flex-direction: column;
@@ -1543,8 +1504,6 @@
   background: rgba(168, 85, 247, 0.1);
   border: 1px solid rgba(168, 85, 247, 0.25);
 }
-
-/* Today's Timetable Card in Overview */
 .timetable-card {
   border-top: 3px solid #14b8a6;
 }
@@ -1620,8 +1579,6 @@
   text-decoration: line-through;
   color: var(--text-muted);
 }
-
-/* Color left border matches */
 .timetable-overview-item.color-blue { border-left-color: #3b82f6; }
 .timetable-overview-item.color-green { border-left-color: #10b981; }
 .timetable-overview-item.color-orange { border-left-color: #f97316; }
@@ -1717,10 +1674,6 @@
   background: rgba(255, 255, 255, 0.01);
 }
 
-/* =========================================
-   DASHBOARD CUSTOMIZATION & MODULAR STYLES
-   ========================================= */
-
 /* Top Dashboard Bar (Presets & Privacy Mode) */
 .overview-top-bar {
   display: flex;
@@ -1803,15 +1756,11 @@
   border-color: rgba(239, 68, 68, 0.4);
   color: var(--red-text);
 }
-
-/* Privacy Masked Text */
 .privacy-masked {
   letter-spacing: 2px;
   font-family: monospace;
   opacity: 0.85;
 }
-
-/* Compact Hero Style */
 .overview-hero.compact-hero {
   height: 80px;
   margin-bottom: 16px;
@@ -1861,8 +1810,6 @@
 .overview-hero.hidden-hero {
   display: none;
 }
-
-/* Grid Column Spans */
 .overview-card.span-2 {
   grid-column: span 2;
 }
@@ -1876,8 +1823,6 @@
     grid-column: span 1;
   }
 }
-
-/* Grid Columns Modifier */
 .overview-grid.cols-2 {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -1898,8 +1843,6 @@
     grid-template-columns: 1fr;
   }
 }
-
-/* Accent Themes */
 .accent-teal { --primary: #14b8a6; --primary-rgb: 20, 184, 166; }
 .accent-cyan { --primary: #06b6d4; --primary-rgb: 6, 182, 212; }
 .accent-purple { --primary: #a855f7; --primary-rgb: 168, 85, 247; }
@@ -1907,8 +1850,6 @@
 .accent-orange { --primary: #f97316; --primary-rgb: 249, 115, 22; }
 .accent-red { --primary: #ef4444; --primary-rgb: 239, 68, 68; }
 .accent-gold { --primary: #eab308; --primary-rgb: 234, 179, 8; }
-
-/* 1. Pomodoro Timer Widget */
 .pomodoro-card {
   border-top: 3px solid #ef4444;
 }
@@ -2044,8 +1985,6 @@
   font-size: 0.7rem;
   color: var(--text-muted);
 }
-
-/* 3. Launchpad / Quick Links Widget */
 .quicklinks-card {
   border-top: 3px solid #06b6d4;
 }
@@ -2111,8 +2050,6 @@
 .quicklink-btn:hover .quicklink-del {
   opacity: 1;
 }
-
-/* 4. Workout & Sport Widget */
 .workout-card {
   border-top: 3px solid #f97316;
 }
@@ -2126,8 +2063,6 @@
   flex-direction: column;
   gap: 8px;
 }
-
-/* 5. Crypto & Markets Watchlist Widget */
 .trading-card {
   border-top: 3px solid #10b981;
 }
@@ -2165,8 +2100,6 @@
   color: #ef4444;
   background: rgba(239, 68, 68, 0.12);
 }
-
-/* 6. Media Tracker Widget */
 .media-card {
   border-top: 3px solid #8b5cf6;
 }
@@ -2187,8 +2120,6 @@
   flex-direction: column;
   gap: 4px;
 }
-
-/* 7. Daily Mood & Reflection Widget */
 .mood-card {
   border-top: 3px solid #ec4899;
 }
@@ -2224,8 +2155,6 @@
   border-color: #ec4899;
   box-shadow: 0 0 10px rgba(236, 72, 153, 0.3);
 }
-
-/* Customize Reorder Row in Modal */
 .reorder-item-row {
   display: flex;
   align-items: center;
@@ -2295,10 +2224,6 @@
   color: #fff;
   border-color: var(--primary);
 }
-
-/* --- New Widgets CSS --- */
-
-/* 1. Radar Skill Hexagon Chart */
 .radar-chart-container {
   display: flex;
   align-items: center;
@@ -2339,8 +2264,6 @@
   fill: var(--text-muted);
   text-anchor: middle;
 }
-
-/* 2. Trophies & Badges Widget */
 .trophies-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -2394,8 +2317,6 @@
   color: var(--text-muted);
   margin-top: 3px;
 }
-
-/* 3. FIRE Runway Widget */
 .runway-metrics-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2486,8 +2407,6 @@
   font-weight: 700;
   text-align: right;
 }
-
-/* 5. Weekly AI Intel Briefing Widget */
 .ai-brief-box {
   background: var(--bg-card-alt);
   border: 1px solid rgba(168, 85, 247, 0.3);
@@ -2524,6 +2443,4 @@
   line-height: 1.55;
   color: var(--text-main);
 }
-
-
 

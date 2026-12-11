@@ -91,7 +91,6 @@ export default function Timetable() {
   const addXP = useStore(state => state.addXP);
   const customHabitTemplates = useStore(state => state.customHabitTemplates || []);
 
-  // Get active habits from templates list to populate dropdown
   const uniqueHabits = useMemo(() => {
     return customHabitTemplates;
   }, [customHabitTemplates]);
@@ -100,7 +99,6 @@ export default function Timetable() {
   const [editingBlock, setEditingBlock] = useState(null); // null means adding a new block
   const [modalTab, setModalTab] = useState('event'); // 'event' or 'reminder'
 
-  // ICS Import state
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [icsRawText, setIcsRawText] = useState('');
   const [importStatus, setImportStatus] = useState('');
@@ -123,14 +121,12 @@ export default function Timetable() {
     e.stopPropagation();
     playCyberClick();
     if (activeTrackingBlockId === block.id) {
-      // Stop tracking
       const minutesSpent = Math.max(1, Math.round(trackingSeconds / 60));
       addXP(minutesSpent * 2); // +2 XP per minute of focus!
       alert(`⏱️ Focus session ended for "${block.title}"!\nDuration: ${minutesSpent} min (+${minutesSpent * 2} XP)`);
       setActiveTrackingBlockId(null);
       setTrackingSeconds(0);
     } else {
-      // Start tracking
       setActiveTrackingBlockId(block.id);
       setTrackingSeconds(0);
       requestNotificationPermission();
@@ -143,7 +139,6 @@ export default function Timetable() {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  // Import ICS
   const handleImportICSFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -181,7 +176,6 @@ export default function Timetable() {
     }
   };
 
-  // Form inputs
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [url, setUrl] = useState('');
@@ -195,13 +189,11 @@ export default function Timetable() {
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
   const [editConfirmation, setEditConfirmation] = useState(null);
 
-  // Get today's weekday name
   const todayDayName = useMemo(() => {
     const formatter = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
     return formatter.format(new Date());
   }, []);
 
-  // Check if habit is completed for a block's weekday
   const getHabitCompletionStatus = (block) => {
     if (!block.habitId) return false;
     const dateStr = getLocalDateOfWeekday(block.day);
@@ -212,7 +204,6 @@ export default function Timetable() {
     return habit ? habit.done : false;
   };
 
-  // Toggle habit done state from timetable card
   const handleToggleHabit = (block, e) => {
     e.stopPropagation();
     if (!block.habitId) return;
@@ -226,11 +217,9 @@ export default function Timetable() {
     const habit = dayRecord.habits.find(h => h.id === block.habitId);
     if (!habit) return;
 
-    // Toggle XP
     const points = habit.done ? -50 : 50;
     addXP(points);
 
-    // Update habits in store
     const updatedDays = habitsDays.map(day => {
       if (day.id !== dateStr) return day;
       return {
@@ -241,17 +230,14 @@ export default function Timetable() {
     setHabitsDays(updatedDays);
   };
 
-  // Toggle custom reminder done state from timetable card
   const handleToggleReminder = (block, e) => {
     e.stopPropagation();
-    // Toggle XP (+10 for simple reminder completion!)
     const points = block.completed ? -10 : 10;
     addXP(points);
     const updated = timetableBlocks.map(b => b.id === block.id ? { ...b, completed: !b.completed } : b);
     setTimetableBlocks(updated);
   };
 
-  // Open modal for adding
   const handleOpenAdd = (selectedDay = 'Monday') => {
     setEditingBlock(null);
     setModalTab('event');
@@ -268,7 +254,6 @@ export default function Timetable() {
     setIsModalOpen(true);
   };
 
-  // Open modal for editing
   const handleOpenEdit = (block, e) => {
     e.stopPropagation();
     setEditingBlock(block);
@@ -286,7 +271,6 @@ export default function Timetable() {
     setIsModalOpen(true);
   };
 
-  // Save Add/Edit
   const handleSave = (e) => {
     e.preventDefault();
     
@@ -311,7 +295,6 @@ export default function Timetable() {
     }
 
     if (editingBlock) {
-      // Edit
       if (editingBlock.recurringGroupId) {
         setEditConfirmation({
           block: editingBlock,
@@ -346,7 +329,6 @@ export default function Timetable() {
         setIsModalOpen(false);
       }
     } else {
-      // Add
       if (isRecurring && selectedDays.length > 0) {
         const recurringGroupId = window.crypto.randomUUID ? window.crypto.randomUUID() : (Date.now().toString() + '-group-' + Math.random());
         const newBlocks = selectedDays.map(d => ({
@@ -384,7 +366,6 @@ export default function Timetable() {
     }
   };
 
-  // Delete block
   const handleDelete = (block, e) => {
     e.stopPropagation();
     if (block.recurringGroupId) {
@@ -396,7 +377,6 @@ export default function Timetable() {
     }
   };
 
-  // Confirm handlers for recurring edit
   const handleConfirmEditAll = () => {
     if (!editConfirmation) return;
     const { block, fields } = editConfirmation;
@@ -438,7 +418,6 @@ export default function Timetable() {
     setIsModalOpen(true);
   };
 
-  // Group and sort blocks by day
   const blocksByDay = useMemo(() => {
     const groups = {};
     WEEKDAYS.forEach(wd => {
@@ -598,7 +577,6 @@ export default function Timetable() {
           <div className="timetable-modal-content" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleSave} className="mac-modal-form">
               
-              {/* Ereignis / Erinnerung Segmented Tab Selector */}
               <div style={{
                 display: 'flex',
                 background: 'rgba(255, 255, 255, 0.05)',
@@ -668,7 +646,6 @@ export default function Timetable() {
                         value={habitId} 
                         onChange={e => {
                           setHabitId(e.target.value);
-                          // Default title to habit name if not set
                           const selectedName = uniqueHabits.find(h => h.id === e.target.value)?.name || '';
                           if (!title) {
                             setTitle(selectedName);
@@ -710,7 +687,6 @@ export default function Timetable() {
                 />
               </div>
 
-              {/* Group 1: Datum & Uhrzeit */}
               <div className="mac-group">
                 <div className="mac-group-title">Datum & Uhrzeit</div>
                 <div className="mac-group-list">
@@ -828,7 +804,6 @@ export default function Timetable() {
                 </div>
               </div>
 
-              {/* Group 2: Organisation */}
               <div className="mac-group">
                 <div className="mac-group-title">Organisation</div>
                 <div className="mac-group-list">
@@ -852,7 +827,6 @@ export default function Timetable() {
                 </div>
               </div>
 
-              {/* Footer action buttons */}
               <div className="mac-footer-actions" style={{ margin: '20px -20px -20px', padding: '16px 20px' }}>
                 <button type="button" className="mac-btn-cancel" onClick={() => setIsModalOpen(false)}>
                   Cancel
@@ -867,7 +841,6 @@ export default function Timetable() {
         </div>
       )}
 
-      {/* macOS Confirm Delete Dialog */}
       {deleteConfirmation && (
         <div className="timetable-modal-backdrop" onClick={() => setDeleteConfirmation(null)}>
           <div className="timetable-modal-content mac-confirm-dialog" onClick={e => e.stopPropagation()}>
@@ -912,7 +885,6 @@ export default function Timetable() {
         </div>
       )}
 
-      {/* macOS Confirm Edit Dialog */}
       {editConfirmation && (
         <div className="timetable-modal-backdrop" onClick={handleCancelEditConfirmation}>
           <div className="timetable-modal-content mac-confirm-dialog" onClick={e => e.stopPropagation()}>
@@ -951,7 +923,6 @@ export default function Timetable() {
         </div>
       )}
 
-      {/* ICS / iCal Import Modal */}
       {isImportModalOpen && (
         <div className="mac-modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(10px)', zIndex: 10000, padding: '20px' }} onClick={() => setIsImportModalOpen(false)}>
           <div className="mac-modal" style={{ width: '520px', maxWidth: '92vw', background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-lg)', overflow: 'hidden' }} onClick={e => e.stopPropagation()}>

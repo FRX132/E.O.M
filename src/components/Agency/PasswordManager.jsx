@@ -1,61 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useStore } from '../../store';
 import '../Styles/PasswordManager.css';
+import { setupMaster, unlockMaster, encryptField, openVault, generateSecurePassword } from '../../services/vaultCrypto';
 
-// Hashing helper using Web Crypto SHA-256
-const hashPassword = async (password) => {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hash));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-};
-
-// UTF-8 & binary-safe XOR encryption helper
-const encryptText = (text, key) => {
-  if (!text) return '';
-  const textBytes = new TextEncoder().encode(text);
-  const keyBytes = new TextEncoder().encode(key || 'eom_vault');
-  const xorBytes = new Uint8Array(textBytes.length);
-  for (let i = 0; i < textBytes.length; i++) {
-    xorBytes[i] = textBytes[i] ^ keyBytes[i % keyBytes.length];
-  }
-  let binary = '';
-  for (let i = 0; i < xorBytes.length; i++) {
-    binary += String.fromCharCode(xorBytes[i]);
-  }
-  return btoa(binary);
-};
-
-// UTF-8 & binary-safe XOR decryption helper with backward-compatibility
-const decryptText = (encoded, key) => {
-  if (!encoded) return '';
-  const k = key || 'eom_vault';
-  try {
-    const binary = atob(encoded);
-    const keyBytes = new TextEncoder().encode(k);
-    const xorBytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      xorBytes[i] = binary.charCodeAt(i) ^ keyBytes[i % keyBytes.length];
-    }
-    return new TextDecoder().decode(xorBytes);
-  } catch {
-    // Backward compatibility fallback for legacy XOR format
-    try {
-      const decoded = decodeURIComponent(escape(atob(encoded)));
-      let result = '';
-      for (let i = 0; i < decoded.length; i++) {
-        const charCode = decoded.charCodeAt(i) ^ k.charCodeAt(i % k.length);
-        result += String.fromCharCode(charCode);
-      }
-      return result;
-    } catch {
-      return 'Decryption Error';
-    }
-  }
-};
-
-// Password strength analyzer
 const analyzePassword = (pw) => {
   if (!pw) return { score: 0, text: 'No password', color: '#ff4d4d' };
   let score = 0;
@@ -79,12 +26,14 @@ export default function PasswordManager() {
   const setMasterPassword = useStore(state => state.setMasterPassword);
 
   // Authentication & Session State
-  const [unlockedKey, setUnlockedKey] = useState(''); // Stores typed key in memory while logged in
+  // In-memory only: derived AES key session + decrypted fields per entry id
+  const [session, setSession] = useState(null);
+  const [plainById, setPlainById] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
   const [masterInput, setMasterInput] = useState('');
   const [confirmInput, setConfirmInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   
-  // UI & CRUD State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [activeCategory, setActiveCategory] = useState('All');
@@ -92,7 +41,6 @@ export default function PasswordManager() {
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [revealPasswordId, setRevealPasswordId] = useState(null);
 
-  // Input states
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Login');
   const [website, setWebsite] = useState('');
@@ -100,14 +48,12 @@ export default function PasswordManager() {
   const [password, setPassword] = useState('');
   const [notes, setNotes] = useState('');
 
-  // Password Generator State
   const [genLength, setGenLength] = useState(16);
   const [genUpper, setGenUpper] = useState(true);
   const [genNumbers, setGenNumbers] = useState(true);
   const [genSymbols, setGenSymbols] = useState(true);
   const [generatedPw, setGeneratedPw] = useState('');
 
-  // Register master password on first launch
   const handleSetupMaster = async (e) => {
     e.preventDefault();
     if (masterInput.length < 6) {
@@ -118,43 +64,53 @@ export default function PasswordManager() {
       setErrorMsg('Passwords do not match.');
       return;
     }
-    const hash = await hashPassword(masterInput);
-    setMasterPassword(hash);
-    setUnlockedKey(masterInput);
-    setMasterInput('');
-    setConfirmInput('');
-    setErrorMsg('');
-  };
-
-  // Unlock existing vault
-  const handleUnlock = async (e) => {
-    e.preventDefault();
-    const hash = await hashPassword(masterInput);
-    if (hash === masterPasswordHash) {
-      setUnlockedKey(masterInput);
+    setIsBusy(true);
+    try {
+      const { session: newSession, hashString } = await setupMaster(masterInput);
+      setMasterPassword(hashString);
+      setSession(newSession);
+      setPlainById({});
       setMasterInput('');
+      setConfirmInput('');
       setErrorMsg('');
-    } else {
-      setErrorMsg('Invalid Master Password.');
+    } finally {
+      setIsBusy(false);
     }
   };
 
-  // Generate strong password
+  const handleUnlock = async (e) => {
+    e.preventDefault();
+    setIsBusy(true);
+    try {
+      const result = await unlockMaster(masterInput, masterPasswordHash);
+      if (!result) {
+        setErrorMsg('Invalid Master Password.');
+        return;
+      }
+      const { plain, migratedVault, needsSave } = await openVault(result.session, passwordsVault);
+      // Upgrade legacy XOR data / unsalted hash to AES-GCM + PBKDF2
+      if (needsSave) setPasswordsVault(migratedVault);
+      if (result.migrated) setMasterPassword(result.hashString);
+      setPlainById(plain);
+      setSession(result.session);
+      setMasterInput('');
+      setErrorMsg('');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const generatePassword = () => {
     let charset = 'abcdefghijklmnopqrstuvwxyz';
     if (genUpper) charset += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     if (genNumbers) charset += '0123456789';
     if (genSymbols) charset += '!@#$%^&*()_+~`|}{[]:;?><,./-=';
 
-    let result = '';
-    for (let i = 0; i < genLength; i++) {
-      result += charset.charAt(Math.floor(Math.random() * charset.length));
-    }
+    const result = generateSecurePassword(genLength, charset);
     setGeneratedPw(result);
     setPassword(result);
   };
 
-  // Open add modal
   const handleOpenAdd = () => {
     setEditingEntry(null);
     setTitle('');
@@ -166,29 +122,33 @@ export default function PasswordManager() {
     setIsModalOpen(true);
   };
 
-  // Open edit modal
   const handleOpenEdit = (entry) => {
     setEditingEntry(entry);
     setTitle(entry.title);
     setCategory(entry.category);
     setWebsite(entry.website || '');
-    setUsername(decryptText(entry.username, unlockedKey));
-    setPassword(decryptText(entry.password, unlockedKey));
-    setNotes(decryptText(entry.notes, unlockedKey));
+    const plain = plainById[entry.id] || {};
+    setUsername(plain.username || '');
+    setPassword(plain.password || '');
+    setNotes(plain.notes || '');
     setIsModalOpen(true);
   };
 
-  // Save Add/Edit
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     if (!title.trim() || !username.trim() || !password.trim()) {
       alert('Please fill in Title, Username, and Password.');
       return;
     }
 
-    const encryptedUser = encryptText(username.trim(), unlockedKey);
-    const encryptedPass = encryptText(password.trim(), unlockedKey);
-    const encryptedNotes = encryptText(notes.trim(), unlockedKey);
+    const plainFields = { username: username.trim(), password: password.trim(), notes: notes.trim() };
+    const encryptedUser = await encryptField(session, plainFields.username);
+    const encryptedPass = await encryptField(session, plainFields.password);
+    const encryptedNotes = await encryptField(session, plainFields.notes);
+    const entryId = editingEntry
+      ? editingEntry.id
+      : (window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now().toString());
+    setPlainById(prev => ({ ...prev, [entryId]: plainFields }));
 
     if (editingEntry) {
       const updated = passwordsVault.map(entry => entry.id === editingEntry.id ? {
@@ -215,7 +175,7 @@ export default function PasswordManager() {
       }
     } else {
       const newEntry = {
-        id: window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now().toString(),
+        id: entryId,
         title: title.trim(),
         category,
         website: website.trim(),
@@ -229,7 +189,6 @@ export default function PasswordManager() {
     setIsModalOpen(false);
   };
 
-  // Delete entry
   const handleDelete = (id) => {
     if (confirm('Are you sure you want to delete this credential?')) {
       const updated = passwordsVault.filter(e => e.id !== id);
@@ -238,20 +197,30 @@ export default function PasswordManager() {
     }
   };
 
-  // Copy to clipboard helper
   const copyToClipboard = (text, type = 'Text') => {
     navigator.clipboard.writeText(text);
     alert(`${type} copied to clipboard!`);
   };
 
-  // Lock Vault
   const handleLockVault = () => {
-    setUnlockedKey('');
+    setSession(null);
+    setPlainById({});
     setSelectedEntry(null);
     setRevealPasswordId(null);
   };
 
-  // Filtered credentials list
+  // If the vault was replaced externally (backup import / sync) while unlocked,
+  // re-lock so the new entries get decrypted (and migrated) on next unlock.
+  useEffect(() => {
+    if (!session) return;
+    const unknown = passwordsVault.some(entry => !plainById[entry.id]);
+    if (unknown) {
+      setSession(null);
+      setPlainById({});
+      setSelectedEntry(null);
+    }
+  }, [passwordsVault, session, plainById]);
+
   const filteredEntries = useMemo(() => {
     return passwordsVault.filter(entry => {
       const matchesCategory = activeCategory === 'All' || entry.category === activeCategory;
@@ -261,7 +230,6 @@ export default function PasswordManager() {
     });
   }, [passwordsVault, activeCategory, searchQuery]);
 
-  // Setup / First Launch Lock View
   if (!masterPasswordHash) {
     return (
       <div className="pw-auth-container">
@@ -289,15 +257,14 @@ export default function PasswordManager() {
               required
             />
             {errorMsg && <div className="pw-error">{errorMsg}</div>}
-            <button type="submit" className="mac-btn-save" style={{ width: '100%' }}>Set Master Password</button>
+            <button type="submit" className="mac-btn-save" style={{ width: '100%' }} disabled={isBusy}>{isBusy ? 'Securing…' : 'Set Master Password'}</button>
           </form>
         </div>
       </div>
     );
   }
 
-  // Vault Locked View
-  if (!unlockedKey) {
+  if (!session) {
     return (
       <div className="pw-auth-container">
         <div className="pw-auth-card">
@@ -316,17 +283,15 @@ export default function PasswordManager() {
               autoFocus
             />
             {errorMsg && <div className="pw-error">{errorMsg}</div>}
-            <button type="submit" className="mac-btn-save" style={{ width: '100%' }}>Unlock Vault</button>
+            <button type="submit" className="mac-btn-save" style={{ width: '100%' }} disabled={isBusy}>{isBusy ? 'Decrypting…' : 'Unlock Vault'}</button>
           </form>
         </div>
       </div>
     );
   }
 
-  // Main Dashboard/Vault View
   return (
     <div className="pw-vault-container">
-      {/* Premium Header */}
       <div className="timetable-actions" style={{ marginBottom: '20px' }}>
         <div className="premium-header-container" style={{ margin: 0 }}>
           <div className="premium-icon-wrapper" style={{ background: 'rgba(var(--primary-rgb), 0.15)', color: 'var(--primary)' }}>
@@ -334,7 +299,7 @@ export default function PasswordManager() {
           </div>
           <div>
             <h1 className="premium-title">Key Ring Vault</h1>
-            <p className="premium-subtitle">Manage, generate, and store salted-encrypted login credentials</p>
+            <p className="premium-subtitle">Manage, generate, and store AES-256-GCM encrypted login credentials</p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -348,7 +313,6 @@ export default function PasswordManager() {
       </div>
 
       <div className="pw-vault-layout">
-        {/* Left Side: Categories */}
         <div className="pw-vault-sidebar">
           <div className="pw-sb-title">Categories</div>
           <button className={`pw-sb-item ${activeCategory === 'All' ? 'active' : ''}`} onClick={() => setActiveCategory('All')}>
@@ -365,7 +329,6 @@ export default function PasswordManager() {
           </button>
         </div>
 
-        {/* Center: List of Credentials */}
         <div className="pw-vault-list-container">
           <div className="pw-search-wrapper">
             <input
@@ -388,7 +351,7 @@ export default function PasswordManager() {
                   <div className="pw-card-title">{entry.title}</div>
                   <div className={`pw-category-tag ${entry.category.toLowerCase()}`}>{entry.category}</div>
                 </div>
-                <div className="pw-card-user">{decryptText(entry.username, unlockedKey)}</div>
+                <div className="pw-card-user">{(plainById[entry.id]?.username || '')}</div>
                 {entry.website && <div className="pw-card-web">{entry.website}</div>}
               </div>
             ))}
@@ -398,7 +361,6 @@ export default function PasswordManager() {
           </div>
         </div>
 
-        {/* Right Side: Credential Details */}
         <div className="pw-vault-details-container">
           {selectedEntry ? (
             <div className="pw-details-card">
@@ -423,8 +385,8 @@ export default function PasswordManager() {
                 <div className="pw-detail-row">
                   <span className="pw-detail-label">Username</span>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <span className="pw-detail-val">{decryptText(selectedEntry.username, unlockedKey)}</span>
-                    <button className="pw-copy-btn" onClick={() => copyToClipboard(decryptText(selectedEntry.username, unlockedKey), 'Username')}>📋</button>
+                    <span className="pw-detail-val">{(plainById[selectedEntry.id]?.username || '')}</span>
+                    <button className="pw-copy-btn" onClick={() => copyToClipboard((plainById[selectedEntry.id]?.username || ''), 'Username')}>📋</button>
                   </div>
                 </div>
 
@@ -432,17 +394,16 @@ export default function PasswordManager() {
                   <span className="pw-detail-label">Password</span>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <span className="pw-detail-val" style={{ fontFamily: revealPasswordId === selectedEntry.id ? 'monospace' : 'password' }}>
-                      {revealPasswordId === selectedEntry.id ? decryptText(selectedEntry.password, unlockedKey) : '••••••••••••••••'}
+                      {revealPasswordId === selectedEntry.id ? (plainById[selectedEntry.id]?.password || '') : '••••••••••••••••'}
                     </span>
                     <button className="pw-copy-btn" onClick={() => setRevealPasswordId(revealPasswordId === selectedEntry.id ? null : selectedEntry.id)}>
                       {revealPasswordId === selectedEntry.id ? '👁️' : '🕶️'}
                     </button>
-                    <button className="pw-copy-btn" onClick={() => copyToClipboard(decryptText(selectedEntry.password, unlockedKey), 'Password')}>📋</button>
+                    <button className="pw-copy-btn" onClick={() => copyToClipboard((plainById[selectedEntry.id]?.password || ''), 'Password')}>📋</button>
                   </div>
-                  {/* Strength Bar */}
                   <div style={{ marginTop: '8px' }}>
                     {(() => {
-                      const analysis = analyzePassword(decryptText(selectedEntry.password, unlockedKey));
+                      const analysis = analyzePassword((plainById[selectedEntry.id]?.password || ''));
                       return (
                         <div>
                           <div className="pw-strength-bar-container">
@@ -457,10 +418,10 @@ export default function PasswordManager() {
                   </div>
                 </div>
 
-                {decryptText(selectedEntry.notes, unlockedKey) && (
+                {(plainById[selectedEntry.id]?.notes || '') && (
                   <div className="pw-detail-row">
                     <span className="pw-detail-label">Notes</span>
-                    <p className="pw-detail-notes">{decryptText(selectedEntry.notes, unlockedKey)}</p>
+                    <p className="pw-detail-notes">{(plainById[selectedEntry.id]?.notes || '')}</p>
                   </div>
                 )}
               </div>
@@ -473,7 +434,6 @@ export default function PasswordManager() {
         </div>
       </div>
 
-      {/* Add/Edit Modal */}
       {isModalOpen && (
         <div className="timetable-modal-backdrop" onClick={() => setIsModalOpen(false)}>
           <div className="timetable-modal-content" style={{ maxWidth: '520px' }} onClick={e => e.stopPropagation()}>
@@ -550,7 +510,6 @@ export default function PasswordManager() {
                 </div>
               </div>
 
-              {/* Generator Section */}
               <div className="mac-group">
                 <div className="mac-group-title">Strong Password Generator</div>
                 <div className="mac-group-list" style={{ padding: '12px 16px' }}>

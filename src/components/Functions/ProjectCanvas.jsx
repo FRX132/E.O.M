@@ -17,10 +17,9 @@ import '@xyflow/react/dist/style.css';
 import { useStore } from '../../store';
 import MarkdownViewer from './MarkdownViewer';
 import { buildDefaultLayout, syncLayoutWithStore } from './canvasClusters';
+import { useShallow } from 'zustand/react/shallow';
 
-// ---------------------------------------------------------------------------
 // CUSTOM NODE: Category Hub (Central or Module Hubs)
-// ---------------------------------------------------------------------------
 const CategoryNode = ({ data }) => {
   const color = data.color || 'var(--primary, #38bdf8)';
   return (
@@ -69,9 +68,7 @@ const CategoryNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
 // CUSTOM NODE: Editor Document (Markdown Notes & Guides)
-// ---------------------------------------------------------------------------
 const DocumentNode = ({ id, data }) => {
   const navigate = useNavigate();
   const { setNodes, setEdges } = useReactFlow();
@@ -230,9 +227,6 @@ const DocumentNode = ({ id, data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// CUSTOM NODE: Target & Goal Node
-// ---------------------------------------------------------------------------
 const TargetGoalNode = ({ data }) => {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -280,7 +274,6 @@ const TargetGoalNode = ({ data }) => {
       <strong style={{ fontSize: '0.9rem', color: '#fff', lineHeight: '1.3' }}>{data.title}</strong>
       {data.deadline && <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>📅 Due {data.deadline}</div>}
 
-      {/* Progress bar */}
       <div style={{ width: '100%', background: 'rgba(255,255,255,0.1)', height: '6px', borderRadius: '3px', overflow: 'hidden', marginTop: '2px' }}>
         <div style={{ width: `${progress}%`, height: '100%', background: 'linear-gradient(90deg, #10b981, #34d399)', transition: 'width 0.3s' }} />
       </div>
@@ -301,9 +294,6 @@ const TargetGoalNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// CUSTOM NODE: Habit Node
-// ---------------------------------------------------------------------------
 const HabitNode = ({ data }) => {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -366,9 +356,6 @@ const HabitNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// CUSTOM NODE: Workout Node
-// ---------------------------------------------------------------------------
 const WorkoutNode = ({ data }) => {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -429,9 +416,6 @@ const WorkoutNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// CUSTOM NODE: Journal & Reflection Node
-// ---------------------------------------------------------------------------
 const JournalNode = ({ data }) => {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -492,9 +476,6 @@ const JournalNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// CUSTOM NODE: Finance Expense Node
-// ---------------------------------------------------------------------------
 const FinanceNode = ({ data }) => {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -557,9 +538,7 @@ const FinanceNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
 // CUSTOM NODE: Media Node (Books, Movies, Trips)
-// ---------------------------------------------------------------------------
 const MediaNode = ({ data }) => {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -647,9 +626,7 @@ const MediaNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
 // CUSTOM NODE: Skill Tree / Quest Node
-// ---------------------------------------------------------------------------
 const SkillQuestNode = ({ data }) => {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -709,9 +686,6 @@ const SkillQuestNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// CUSTOM NODE: Timetable Block Node
-// ---------------------------------------------------------------------------
 const TimetableNode = ({ data }) => {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -771,9 +745,6 @@ const TimetableNode = ({ data }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// CUSTOM NODE: Sticky Note Node
-// ---------------------------------------------------------------------------
 const StickyNode = ({ id, data }) => {
   const { setNodes, setEdges } = useReactFlow();
   const [hovered, setHovered] = useState(false);
@@ -849,7 +820,6 @@ const StickyNode = ({ id, data }) => {
   );
 };
 
-// Registered Node Types
 const nodeTypes = {
   category: CategoryNode,
   document: DocumentNode,
@@ -864,29 +834,43 @@ const nodeTypes = {
   sticky: StickyNode
 };
 
-// ---------------------------------------------------------------------------
-// MAIN PROJECT CANVAS COMPONENT
-// ---------------------------------------------------------------------------
 export default function ProjectCanvas() {
-  const store = useStore();
+  // Only the module data the canvas is built from. Subscribing to the whole store
+  // re-ran the sync effect on every change, including the canvas' own saves.
+  const store = useStore(useShallow((s) => ({
+    profile: s.profile,
+    activeQuests: s.activeQuests,
+    books: s.books,
+    customHabitTemplates: s.customHabitTemplates,
+    editorFiles: s.editorFiles,
+    expenses: s.expenses,
+    goals: s.goals,
+    journal: s.journal,
+    movies: s.movies,
+    skills: s.skills,
+    targets: s.targets,
+    timetableBlocks: s.timetableBlocks,
+    trips: s.trips,
+    workouts: s.workouts
+  })));
+  const savedNodes = useStore((s) => s.canvasNodes);
+  const savedEdges = useStore((s) => s.canvasEdges);
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Default "solar constellation" layout built from all OS modules (see canvasClusters.js)
   const generateDefaultLayout = useCallback(() => buildDefaultLayout(store), [store]);
 
   // Restore the saved canvas if present, otherwise start from the default layout
   const initialData = useMemo(() => {
-    if (store.canvasNodes && store.canvasNodes.length > 0) {
-      return { nodes: store.canvasNodes, edges: store.canvasEdges || [] };
+    if (savedNodes && savedNodes.length > 0) {
+      return { nodes: savedNodes, edges: savedEdges || [] };
     }
     return generateDefaultLayout();
-  }, [store.canvasNodes, store.canvasEdges, generateDefaultLayout]);
+  }, [savedNodes, savedEdges, generateDefaultLayout]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialData.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialData.edges);
 
-  // Save layout debounced
   const saveLayout = useCallback(() => {
     useStore.getState().setCanvasNodes(nodes);
     useStore.getState().setCanvasEdges(edges);
@@ -917,7 +901,6 @@ export default function ProjectCanvas() {
     });
   }, [store, setEdges, setNodes]);
 
-  // Quick Add Methods
   const addDocumentNote = () => {
     const title = window.prompt("Document title (e.g. 'Research.md'):", "New Note.md");
     if (!title) return;
@@ -957,7 +940,6 @@ export default function ProjectCanvas() {
     }
   };
 
-  // Filtered nodes for visibility
   const displayedNodes = useMemo(() => {
     return nodes.map(node => {
       let isVisible = true;
@@ -1039,7 +1021,6 @@ export default function ProjectCanvas() {
           style={{ background: 'var(--bg-main, #0f172a)' }}
         />
 
-        {/* Top Left Title & Total OS Status */}
         <Panel position="top-left" style={{ background: 'rgba(15, 23, 42, 0.85)', padding: '12px 18px', borderRadius: '14px', color: '#fff', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 8px 30px rgba(0,0,0,0.5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{ fontSize: '1.4rem' }}>🌌</span>
@@ -1055,7 +1036,6 @@ export default function ProjectCanvas() {
           </div>
         </Panel>
 
-        {/* Top Right Action Buttons */}
         <Panel position="top-right" style={{ display: 'flex', gap: '8px', background: 'rgba(15, 23, 42, 0.85)', padding: '8px 12px', borderRadius: '14px', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 8px 30px rgba(0,0,0,0.5)' }}>
           <input
             type="text"
@@ -1097,7 +1077,6 @@ export default function ProjectCanvas() {
           </button>
         </Panel>
 
-        {/* Bottom Filter Strip for OS Modules */}
         <Panel position="bottom-center" style={{ display: 'flex', gap: '6px', background: 'rgba(15, 23, 42, 0.9)', padding: '6px 10px', borderRadius: '30px', backdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.15)', boxShadow: '0 10px 40px rgba(0,0,0,0.6)', overflowX: 'auto', maxWidth: '90vw' }}>
           {[
             { id: 'all', label: '🌟 All' },

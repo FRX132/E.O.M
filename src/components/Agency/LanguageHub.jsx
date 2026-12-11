@@ -99,7 +99,6 @@ export default function LanguageHub() {
                   flexDirection: 'column'
                 }}
               >
-                {/* Cover Image */}
                 <div style={{
                   width: '100%',
                   height: '180px',
@@ -125,7 +124,6 @@ export default function LanguageHub() {
                   </div>
                 </div>
 
-                {/* Progress Bar */}
                 <div style={{ height: '4px', width: '100%', background: 'rgba(255,255,255,0.1)' }}>
                   <div style={{
                     height: '100%',
@@ -136,7 +134,6 @@ export default function LanguageHub() {
                   }}></div>
                 </div>
 
-                {/* Content */}
                 <div style={{ padding: '20px' }}>
                   <h3 style={{ fontSize: '1.1rem', marginBottom: '6px', fontWeight: 700 }}>{lang.name}</h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '16px', minHeight: '40px' }}>
@@ -151,7 +148,6 @@ export default function LanguageHub() {
                   </div>
                 </div>
 
-                {/* Delete Button */}
                 <button
                   onClick={(e) => deleteLanguage(e, lang.id)}
                   style={{
@@ -177,7 +173,6 @@ export default function LanguageHub() {
               </div>
             ))}
 
-            {/* Add Placeholder */}
             <div
               onClick={openAddModal}
               style={{

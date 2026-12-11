@@ -265,7 +265,6 @@ export default function Editor() {
 
       <div className="editor-panels-container">
         
-        {/* LEFT PANEL: FILE TREE */}
         <div className="premium-card editor-left-panel">
           
           <div style={{ display: 'flex', gap: '6px' }}>
@@ -278,7 +277,6 @@ export default function Editor() {
             </button>
           </div>
 
-          {/* New Folder Creator */}
           <div style={{ display: 'flex', gap: '6px' }}>
             <input
               type="text"
@@ -306,7 +304,6 @@ export default function Editor() {
             </button>
           </div>
 
-          {/* Import Actions */}
           <div style={{ display: 'flex', gap: '6px' }}>
             <button 
               onClick={handleImportFiles} 
@@ -404,7 +401,6 @@ export default function Editor() {
             }}
           />
 
-          {/* Collapsible Folders Tree */}
           <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', paddingRight: '4px' }}>
             {folders.map(folder => {
               const folderFiles = filteredFiles.filter(f => (f.folder || 'Inbox') === folder);
@@ -516,12 +512,10 @@ export default function Editor() {
           </div>
         </div>
 
-        {/* CENTER PANEL: WORKSPACE */}
         <div className="premium-card editor-center-panel">
           {activeFile ? (
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
               
-              {/* Toolbar */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-card-alt)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <input 
@@ -540,7 +534,6 @@ export default function Editor() {
                     }}
                   />
                   
-                  {/* Folder Selector Dropdown */}
                   <select
                     value={activeFile.folder || 'Inbox'}
                     onChange={(e) => handleUpdate('folder', e.target.value)}
@@ -566,7 +559,6 @@ export default function Editor() {
                     {formatDate(activeFile.timestamp)}
                   </span>
                   
-                  {/* Segmented view mode selector */}
                   <div style={{ display: 'flex', background: 'var(--bg-main)', padding: '2px', borderRadius: '6px', border: '1px solid var(--border-color)', gap: '2px' }}>
                     <button 
                       onClick={() => changeViewMode('edit')} 
@@ -615,7 +607,6 @@ export default function Editor() {
                 </div>
               </div>
 
-              {/* Editor / Viewer Area */}
               <div className={`editor-split-workspace ${viewMode === 'split' ? 'split' : ''}`}>
                 {(viewMode === 'edit' || viewMode === 'split') && (
                   <textarea 
@@ -643,7 +634,6 @@ export default function Editor() {
           )}
         </div>
 
-        {/* RIGHT PANEL: MARKDOWN GUIDE */}
         {isHelperOpen && (
           <div className="premium-card editor-right-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>

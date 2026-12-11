@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import MarkdownViewer from '../Functions/MarkdownViewer';
 import '../Styles/GoalModal.css';
+import { toLocalDateStr } from '../../services/dateUtils';
 
 const getDefaultState = (initialColumn) => ({
   id: null,
@@ -8,7 +9,7 @@ const getDefaultState = (initialColumn) => ({
   notes: '',
   url: '',
   hasDate: false,
-  date: new Date().toISOString().split('T')[0],
+  date: toLocalDateStr(),
   hasTime: false,
   time: '12:00',
   isUrgent: false,

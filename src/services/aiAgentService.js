@@ -5,6 +5,7 @@
 // - Morning Briefing, Smart Recipe & Grocery Agent, Voice STT/TTS
 
 import { SKILL_DEF } from '../constants';
+import { toLocalDateStr } from './dateUtils';
 
 /**
  * Curated Master Prompt Documents for "A.H. Datenbank"
@@ -400,9 +401,8 @@ ${basePrompt}
 export const calculatePerformanceState = (state) => {
   if (!state) return { score: 5.0, overallPct: 50, tier: 'Basics', tierColor: '#f59e0b', breakdown: {} };
 
-  const todayId = new Date().toISOString().split('T')[0];
+  const todayId = toLocalDateStr();
 
-  // 1. Habit Mastery (Weight: 20%)
   const habitDays = state.habits || [];
   const todayHabitDay = habitDays.find(d => d.id === todayId);
   const todayHabits = todayHabitDay?.habits || [];
@@ -410,13 +410,11 @@ export const calculatePerformanceState = (state) => {
   const habitDone = todayHabits.filter(h => h && h.done).length;
   const habitPct = habitTotal > 0 ? (habitDone / habitTotal) * 100 : 50;
 
-  // 2. Goal & Target Velocity (Weight: 20%)
   const weekGoals = state.goals?.week || [];
   const goalTotal = weekGoals.length;
   const goalDone = weekGoals.filter(g => g && (g.done || g.completed)).length;
   const goalPct = goalTotal > 0 ? (goalDone / goalTotal) * 100 : (state.goals?.month?.length > 0 ? 60 : 40);
 
-  // 3. Financial Discipline & Budget Radar (Weight: 15%)
   const expenses = state.expenses || [];
   const todaySpend = expenses.filter(e => e.date === todayId).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
   const dailyLimit = state.financeSettings?.limits?.daily || 50;
@@ -424,7 +422,6 @@ export const calculatePerformanceState = (state) => {
     ? Math.max(20, 100 - (todaySpend / Math.max(1, dailyLimit)) * 40)
     : Math.max(10, 50 - ((todaySpend - dailyLimit) / Math.max(1, dailyLimit)) * 50);
 
-  // 4. Physical / Workout Training (Weight: 15%)
   const workouts = state.workouts || [];
   const now = new Date();
   const recentWorkoutsCount = workouts.filter(w => {
@@ -434,18 +431,15 @@ export const calculatePerformanceState = (state) => {
   }).length;
   const workoutPct = Math.min(100, (recentWorkoutsCount / 3) * 100); // 3 workouts/week = 100%
 
-  // 5. Timetable & Schedule Execution (Weight: 10%)
   const todayDayEn = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(now);
   const todayBlocks = (state.timetableBlocks || []).filter(b => b.day === todayDayEn || b.day === 'Daily');
   const completedBlocks = todayBlocks.filter(b => b.completed).length;
   const timetablePct = todayBlocks.length > 0 ? (completedBlocks / todayBlocks.length) * 100 : 70;
 
-  // 6. Skill Tree Progression (Weight: 10%)
   const unlockedSkills = state.skills || ['core'];
   const totalSkillsCount = SKILL_DEF?.length || 12;
   const skillPct = Math.min(100, (unlockedSkills.length / totalSkillsCount) * 100);
 
-  // 7. Journal & Mindset Reflection (Weight: 10%)
   const journalEntries = state.journal || [];
   const journalRecent = journalEntries.filter(j => {
     if (!j || !j.date) return false;
@@ -454,7 +448,6 @@ export const calculatePerformanceState = (state) => {
   }).length;
   const journalPct = Math.min(100, (journalRecent / 2) * 100); // 2 journal reflections/week = 100%
 
-  // Overall Weighted Score (0% to 100%)
   const overallPct = Math.min(100, Math.max(0, Math.round(
     (habitPct * 0.20) +
     (goalPct * 0.20) +
@@ -468,7 +461,6 @@ export const calculatePerformanceState = (state) => {
   // Scale [0, 10]: 0 = Basics (0%), 10 = Professional (100%)
   const score = parseFloat((overallPct / 10).toFixed(1));
 
-  // Tier Classification
   let tier = '0: Basics';
   let tierColor = '#ef4444'; // Red
   let rankLabel = 'Initiate / Level 1';
@@ -525,7 +517,7 @@ export const buildAgentHunterContext = (state, missionType = 'general', activeDo
   const recentWorkouts = safeMap((state.workouts || []).slice(-5), w => w?.name ? `${w.name} (${w.duration || w.date || ''})` : null);
   const recentJournal = safeMapLines((state.journal || []).slice(-3), j => j?.title ? `- ${j.title} (${j.date || ''})` : null);
   const unlockedSkills = Array.isArray(state.skills) ? state.skills.join(', ') : 'core';
-  const todayId = new Date().toISOString().split('T')[0];
+  const todayId = toLocalDateStr();
   const todaySpend = (state.expenses || []).filter(e => e.date === todayId).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
 
   const docSnippet = activeDoc ? `
@@ -592,33 +584,28 @@ export const buildMorningBriefingContext = (state, recentNews = []) => {
   const perf = calculatePerformanceState(state);
   const today = new Date();
   const dayNameEn = today.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const todayId = today.toISOString().split('T')[0];
+  const todayId = toLocalDateStr(today);
   const currency = profile.currencySymbol || '€';
 
-  // 1. Habits for today
   const habitDay = (state.habits || []).find(d => d.id === todayId);
   const todayHabits = habitDay?.habits || [];
   const habitsTotal = todayHabits.length;
   const habitsDone = todayHabits.filter(h => h.done).length;
   const habitsPending = todayHabits.filter(h => !h.done).map(h => h.name).join(', ') || 'Alle erledigt / keine geplant';
 
-  // 2. Today's Reminders & Timetable Blocks
   const todayDayName = today.toLocaleDateString('en-US', { weekday: 'long' });
   const timetableToday = (state.timetableBlocks || []).filter(b => b.day === todayDayName || b.day === 'Daily');
   const timetableList = timetableToday.map(b => `${b.time || 'Ganztägig'}: ${b.title} (${b.isReminder ? 'Erinnerung' : 'Zeitblock'})`).join('\n') || 'Keine Zeitblöcke für heute geplant';
 
-  // 3. Finances
   const expenses = state.expenses || [];
   const todayExpenses = expenses.filter(e => e.date === todayId);
   const todaySpend = todayExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
   const dailyLimit = state.financeSettings?.limits?.daily || 50;
 
-  // 4. Fridge Status
   const fridge = state.fridge || [];
   const inStockItems = fridge.filter(f => f.status === 'In stock').map(f => f.name).join(', ') || 'Keine Artikel eingetragen';
   const lowStockItems = fridge.filter(f => f.status === 'Not in stock').map(f => f.name).join(', ') || 'Alles vorrätig';
 
-  // 5. News Highlights (top 3)
   const newsHighlights = recentNews.slice(0, 3).map(n => `- ${n.sourceName || 'News'}: ${n.title}`).join('\n') || 'Globale Feeds synchronisiert';
 
   const prompt = `

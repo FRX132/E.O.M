@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useStore } from '../../store';
 import { calculateRank } from '../../services/rankingService';
 import RankRoadmapModal from './RankRoadmapModal';
+import { toLocalDateStr } from '../../services/dateUtils';
 
 export default function ProfileModal({ isOpen, onClose }) {
   const profile = useStore(state => state.profile);
@@ -31,7 +32,6 @@ export default function ProfileModal({ isOpen, onClose }) {
 
         <div className="modal-body">
           <div className="metrics-grid">
-            {/* Rank Status Card */}
             <div
               className="input-group full"
               style={{
@@ -70,7 +70,6 @@ export default function ProfileModal({ isOpen, onClose }) {
               </button>
             </div>
 
-            {/* Main Info */}
             <div className="input-group full">
               <label>Display Name</label>
               <input name="username" value={profile.username} onChange={handleChange} placeholder="e.g. Admin" />
@@ -148,7 +147,7 @@ export default function ProfileModal({ isOpen, onClose }) {
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
-              a.download = `EOM_Backup_${new Date().toISOString().split('T')[0]}.json`;
+              a.download = `EOM_Backup_${toLocalDateStr()}.json`;
               a.click();
               URL.revokeObjectURL(url);
             }}

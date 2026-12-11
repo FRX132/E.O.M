@@ -1,4 +1,7 @@
 import React from 'react';
+import { toLocalDateStr } from '../../services/dateUtils';
+import { flushStorage, disableStorageWrites, closeStorage } from '../../services/persistentStorage';
+import { mergeImages, imagesKey } from '../../services/profileImageStorage';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -16,7 +19,7 @@ export default class ErrorBoundary extends React.Component {
   }
 
   handleReload = () => {
-    window.location.reload();
+    flushStorage().finally(() => window.location.reload());
   };
 
   handleExportBackup = async () => {
@@ -27,10 +30,16 @@ export default class ErrorBoundary extends React.Component {
         const transaction = db.transaction('store', 'readonly');
         const store = transaction.objectStore('store');
         const getReq = store.get('life_os_storage');
-        getReq.onsuccess = () => {
+        const imagesReq = store.get(imagesKey('life_os_storage'));
+        transaction.oncomplete = () => {
           let dataStr = "";
           if (getReq.result) {
             dataStr = typeof getReq.result === 'string' ? getReq.result : JSON.stringify(getReq.result);
+            try {
+              dataStr = JSON.stringify(mergeImages(JSON.parse(dataStr), imagesReq.result));
+            } catch {
+              void 0;
+            }
           } else {
             dataStr = localStorage.getItem('life_os_storage') || "";
           }
@@ -45,7 +54,7 @@ export default class ErrorBoundary extends React.Component {
 
           this.triggerDownload(dataStr || "{}");
         };
-        getReq.onerror = () => {
+        transaction.onerror = () => {
           this.fallbackDownload();
         };
       };
@@ -68,7 +77,7 @@ export default class ErrorBoundary extends React.Component {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `eom_emergency_backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `eom_emergency_backup_${toLocalDateStr()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -78,11 +87,18 @@ export default class ErrorBoundary extends React.Component {
     }
   };
 
-  handleFactoryReset = () => {
+  handleFactoryReset = async () => {
     if (confirm("⚠️ WARNING: This will permanently delete ALL E.O.M data and reset the app. Are you sure you want to proceed?")) {
       try {
+        // Stop pending writes and release our connection, otherwise the delete is blocked
+        // and the old data could be written back on unload.
+        disableStorageWrites();
+        await closeStorage();
         localStorage.clear();
         const req = indexedDB.deleteDatabase('eom_db');
+        req.onblocked = () => {
+          alert("Database is still open in another E.O.M tab/window. Close it, then the reset completes.");
+        };
         req.onsuccess = () => {
           alert("App data reset successfully.");
           window.location.reload();

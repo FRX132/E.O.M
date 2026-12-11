@@ -7,5 +7,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   parsePDF: () => ipcRenderer.invoke('parse-pdf'),
   selectFiles: () => ipcRenderer.invoke('select-files'),
   selectVault: () => ipcRenderer.invoke('select-vault-directory'),
-  getLocalIP: () => ipcRenderer.invoke('get-local-ip')
+  getLocalIP: () => ipcRenderer.invoke('get-local-ip'),
+  touchIdAvailable: () => ipcRenderer.invoke('touchid-available'),
+  promptTouchId: (reason) => ipcRenderer.invoke('touchid-prompt', reason),
+  onLockRequest: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('app-lock-request', listener);
+    return () => ipcRenderer.removeListener('app-lock-request', listener);
+  }
 });

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import MarkdownViewer from '../Functions/MarkdownViewer';
-// Styling
 import '../Styles/GoalModal.css';
 
 export default function BigTargetModal({ isOpen, onClose, onSave, initialData }) {
@@ -31,7 +30,6 @@ export default function BigTargetModal({ isOpen, onClose, onSave, initialData })
   const handleSave = () => {
     if (!targetData.title) return;
 
-    // Generate default image if none provided
     const finalImg = targetData.img || `https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=400&h=300&fit=crop&q=${Date.now()}`;
 
     onSave({

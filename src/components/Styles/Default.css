@@ -1,4 +1,3 @@
-/* Premium Layout CSS */
 /* Provides standard layout wrappers, headers, and cards mimicking TripMode */
 
 @keyframes bodyFadeIn {
@@ -12,15 +11,11 @@
     transform: translateY(0);
   }
 }
-
-/* Base Container */
 .premium-container {
   max-width: 900px;
   margin: 0 auto;
   padding-bottom: 40px;
 }
-
-/* Header Section */
 .premium-header-container {
   text-align: center;
   margin-bottom: 40px;
@@ -52,15 +47,11 @@
   color: var(--text-muted);
   font-size: 1.1rem;
 }
-
-/* Grid Layouts */
 .premium-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
 }
-
-/* Premium Glass Card */
 .premium-card {
   background: var(--bg-card);
   border-radius: 16px;
@@ -79,8 +70,6 @@
   transform: translateY(-4px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
 }
-
-/* Inner elements of cards */
 .premium-card-title {
   margin: 0;
   font-size: 1.2rem;
@@ -94,8 +83,6 @@
   color: var(--text-muted);
   margin-top: 4px;
 }
-
-/* Badges */
 .premium-badge {
   position: absolute;
   top: 20px;
@@ -106,8 +93,6 @@
   font-size: 0.7rem;
   font-weight: 600;
 }
-
-/* Notes / Description box */
 .premium-notes {
   margin-top: 5px;
   font-size: 0.9rem;
@@ -118,8 +103,6 @@
   border-radius: 10px;
   line-height: 1.5;
 }
-
-/* Floating Actions */
 .premium-action-btn {
   background: transparent;
   border: none;
@@ -138,8 +121,6 @@
 .premium-action-btn.delete {
   color: var(--red-text);
 }
-
-/* Markdown Live Split Preview Styles */
 .editor-split-workspace {
   display: flex;
   flex: 1;
@@ -170,8 +151,6 @@
   padding: 24px;
   background: transparent;
 }
-
-/* Split view modifications */
 .editor-split-workspace.split .editor-textarea {
   border-right: 1px solid var(--border-color);
 }
@@ -190,8 +169,6 @@
     border-bottom: 1px solid var(--border-color);
   }
 }
-
-/* Editor Responsive Layout Styles */
 .editor-panels-container {
   display: flex;
   flex: 1;

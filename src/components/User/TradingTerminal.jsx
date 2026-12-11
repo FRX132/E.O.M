@@ -2,17 +2,14 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useStore } from '../../store';
 import '../Styles/TradingTerminal.css';
 import { parseCSV, detectMappings, mapCsvRowsToTrades, parseJSON, parseUnstructuredText, parseHTML } from './tradeParser';
+import { toLocalDateStr } from '../../services/dateUtils';
 
-
-
-// ── Icons ──────────────────────────────────────────────
 const Icon = ({ d, size = 18 }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} fill="currentColor" viewBox="0 0 16 16">
     <path d={d} />
   </svg>
 );
 
-// ── Forex Pairs Data ───────────────────────────────────
 const FOREX_PAIRS = [
   { symbol: 'EUR/USD', pipSize: 0.0001, typicalSpread: 1.2 },
   { symbol: 'GBP/USD', pipSize: 0.0001, typicalSpread: 1.5 },
@@ -24,13 +21,10 @@ const FOREX_PAIRS = [
   { symbol: 'EUR/JPY', pipSize: 0.01, typicalSpread: 1.6 },
   { symbol: 'GBP/JPY', pipSize: 0.01, typicalSpread: 2.0 },
   { symbol: 'NZD/USD', pipSize: 0.0001, typicalSpread: 1.6 },
-  // Metals (Gold, Silver)
   { symbol: 'XAU/USD (Gold)', pipSize: 0.1, typicalSpread: 2.5 },
   { symbol: 'XAG/USD (Silver)', pipSize: 0.01, typicalSpread: 3.0 },
-  // Commodities / Oil
   { symbol: 'WTI/USD (Crude Oil)', pipSize: 0.01, typicalSpread: 3.0 },
   { symbol: 'BRENT/USD (Brent Oil)', pipSize: 0.01, typicalSpread: 3.0 },
-  // Crypto
   { symbol: 'BTC/USD (Bitcoin)', pipSize: 1.0, typicalSpread: 15.0 },
   { symbol: 'ETH/USD (Ethereum)', pipSize: 1.0, typicalSpread: 1.5 },
 ];
@@ -42,7 +36,6 @@ const getPipValue = (pair, entryPrice, currencySymbol) => {
   
   const entry = parseFloat(entryPrice) || 1.0;
   
-  // Metals, Oil, Crypto (priced in USD)
   if (
     pair.startsWith('XAU') || 
     pair.startsWith('XAG') || 
@@ -61,7 +54,6 @@ const getPipValue = (pair, entryPrice, currencySymbol) => {
     return basePipVal;
   }
   
-  // Standard Forex pairs
   if (pair === 'EUR/USD') {
     if (isAccountEur) return 10 / (entry || 1.08);
     if (isAccountUsd) return 10;
@@ -106,7 +98,6 @@ const getPipValue = (pair, entryPrice, currencySymbol) => {
   return 10;
 };
 
-// ── Risk Calculator Tab ────────────────────────────────
 function RiskCalc({ currency }) {
   const [assetType, setAssetType] = useState('forex'); // Default to Forex
   const [capital, setCapital] = useState('');
@@ -122,13 +113,11 @@ function RiskCalc({ currency }) {
     if (pair) setSpread(String(pair.typicalSpread));
   };
 
-  // Stock Sizing Settle
   const riskAmt = capital && risk ? (parseFloat(capital) * parseFloat(risk)) / 100 : 0;
   const diff = entry && stop ? Math.abs(parseFloat(entry) - parseFloat(stop)) : 0;
   const posSize = diff > 0 ? riskAmt / diff : 0;
   const rr = entry && stop ? (diff / (parseFloat(stop) || 1)) * 100 : 0;
 
-  // Forex Sizing Settle
   const pairData = FOREX_PAIRS.find(p => p.symbol === selectedPair) || FOREX_PAIRS[0];
   const stopLossPips = diff > 0 ? diff / pairData.pipSize : 0;
   const pipVal = getPipValue(pairData.symbol, entry, currency);
@@ -261,7 +250,6 @@ function RiskCalc({ currency }) {
   );
 }
 
-// ── Trade Report Importer Modal ───────────────────────
 function TradeImportModal({ isOpen, onClose, currency }) {
   const trades = useStore(s => s.trades || []);
   const setTrades = useStore(s => s.setTrades);
@@ -280,7 +268,6 @@ function TradeImportModal({ isOpen, onClose, currency }) {
   const [selectedTrades, setSelectedTrades] = useState(new Set());
   const [dragging, setDragging] = useState(false);
 
-  // Reset states when modal is closed
   useEffect(() => {
     if (!isOpen) {
       const timer = setTimeout(() => {
@@ -340,7 +327,6 @@ function TradeImportModal({ isOpen, onClose, currency }) {
         alert("The CSV file seems to be empty.");
       }
     } else {
-      // Default to text parsing or check if CSV-like
       const parsed = parseUnstructuredText(text);
       if (parsed.length > 0) {
         setFileType('txt');
@@ -774,7 +760,6 @@ AAPL Buy 100 180.00 185.00 +500.00"
   );
 }
 
-// ── Trade Journal Tab ─────────────────────────────────
 function TradeJournal({ currency }) {
   const trades = useStore(s => s.trades || []);
   const setTrades = useStore(s => s.setTrades);
@@ -785,7 +770,7 @@ function TradeJournal({ currency }) {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const add = () => setTrades([...trades, {
-    id: Date.now(), symbol: '', type: 'Long', entry: '', exit: '', size: '', pnl: '', date: new Date().toISOString().split('T')[0], notes: ''
+    id: Date.now(), symbol: '', type: 'Long', entry: '', exit: '', size: '', pnl: '', date: toLocalDateStr(), notes: ''
   }]);
 
   const del = id => setTrades(trades.filter(t => t.id !== id));
@@ -795,7 +780,7 @@ function TradeJournal({ currency }) {
   const wins = trades.filter(t => parseFloat(t.pnl) > 0).length;
   const wr = trades.length ? ((wins / trades.length) * 100).toFixed(0) : 0;
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = toLocalDateStr();
   const todayTrades = trades.filter(t => t.date === today);
   const pastTrades = trades.filter(t => t.date !== today);
 
@@ -950,7 +935,6 @@ function TradeJournal({ currency }) {
   );
 }
 
-// ── Market Hours / Sessions Clocks Tab ───────────────────
 function TradingSessions() {
   const [time, setTime] = useState(new Date());
 
@@ -1100,7 +1084,6 @@ function TradingSessions() {
         
         <div className="timeline-container-wrapper" style={{ overflowX: 'auto' }}>
           <div style={{ minWidth: 640 }}>
-            {/* Hours Header Row */}
             <div className="timeline-hours-header" style={{ display: 'flex', alignItems: 'center', marginBottom: 8, borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: 6 }}>
               <div className="timeline-row-label" style={{ width: 100, fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>Session</div>
               <div className="timeline-hours-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(24, 1fr)', flex: 1, gap: 2 }}>
@@ -1112,7 +1095,6 @@ function TradingSessions() {
               </div>
             </div>
             
-            {/* Session Rows */}
             {sessions.map(s => (
               <div key={s.id} className="timeline-row" style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}>
                 <div className="timeline-row-label" style={{ width: 100, fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)' }}>
@@ -1151,7 +1133,6 @@ function TradingSessions() {
   );
 }
 
-// ── Trend Analyser Tab ────────────────────────────────
 function TrendAnalyser() {
   const trends = useStore(s => s.tradingTrends || []);
   const setTrends = useStore(s => s.setTradingTrends);
@@ -1191,7 +1172,6 @@ function TrendAnalyser() {
   );
 }
 
-// ── Strategy Tab ──────────────────────────────────────
 function Strategies() {
   const strategies = useStore(s => s.tradingStrategies || []);
   const setStrategies = useStore(s => s.setTradingStrategies);
@@ -1223,7 +1203,6 @@ function Strategies() {
   );
 }
 
-// ── Watchlist Tab ─────────────────────────────────────
 function Watchlist() {
   const stocks = useStore(s => s.watchlist || []);
   const setStocks = useStore(s => s.setWatchlist);
@@ -1254,7 +1233,6 @@ function Watchlist() {
   );
 }
 
-// ── Plan Tab ──────────────────────────────────────────
 function TradingPlan() {
   const plan = useStore(s => s.tradingPlan || { goals: '', rules: '', mindset: '', routine: '' });
   const setPlan = useStore(s => s.setTradingPlan);
@@ -1277,7 +1255,6 @@ function TradingPlan() {
   );
 }
 
-// ── Analyse Tool Tab ───────────────────────────────────
 function AnalyseTool() {
   const analyses = useStore(s => s.tradingAnalyses || []);
   const setAnalyses = useStore(s => s.setTradingAnalyses);
@@ -1315,7 +1292,6 @@ function AnalyseTool() {
   );
 }
 
-// ── Finance Link Tab ───────────────────────────────────
 function FinanceLink({ navigate, currency }) {
   const trades = useStore(s => s.trades || []);
   const expenses = useStore(s => s.expenses || []);
@@ -1331,7 +1307,7 @@ function FinanceLink({ navigate, currency }) {
       amount: Math.abs(totalPnl),
       category: 'Investment',
       account: 'Trading',
-      date: new Date().toISOString().split('T')[0],
+      date: toLocalDateStr(),
       recurrence: 'None',
       dueDate: ''
     };
@@ -1373,7 +1349,6 @@ function FinanceLink({ navigate, currency }) {
   );
 }
 
-// ── Main Component ─────────────────────────────────────
 const TABS = [
   { id: 'journal', label: 'Journal', emoji: '📓' },
   { id: 'risk', label: 'Risiko Berechner', emoji: '⚖️' },

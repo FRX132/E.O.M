@@ -20,6 +20,7 @@ import {
 } from '../../services/aiAgentService';
 import { playSuccess, playCyberClick } from '../../services/soundService';
 import LoadingScreen from '../UI/LoadingScreen';
+import { toLocalDateStr } from '../../services/dateUtils';
 
 export default function AIAssistant() {
     const navigate = useNavigate();
@@ -31,14 +32,12 @@ export default function AIAssistant() {
     const [actionToast, setActionToast] = useState('');
     const [activePersona, setActivePersona] = useState(() => localStorage.getItem('ah_active_persona') || 'executive');
 
-    // A.H. Prompt-Datenbank Management States
     const [showAddPromptModal, setShowAddPromptModal] = useState(false);
     const [newPromptTitle, setNewPromptTitle] = useState('');
     const [newPromptCategory, setNewPromptCategory] = useState('core');
     const [newPromptContent, setNewPromptContent] = useState('');
     const [previewDocId, setPreviewDocId] = useState(null);
 
-    // Chat History State
     const [messages, setMessages] = useState([
         {
             id: 'init',
@@ -50,7 +49,6 @@ export default function AIAssistant() {
         }
     ]);
 
-    // Voice Interface States
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [speakingMsgId, setSpeakingMsgId] = useState(null);
     const [isListening, setIsListening] = useState(false);
@@ -59,7 +57,6 @@ export default function AIAssistant() {
     const recognitionRef = useRef(null);
     const chatEndRef = useRef(null);
 
-    // State from store
     const fullState = useStore(state => state);
     const aiKnowledgeBase = useStore(state => state.aiKnowledgeBase || []);
     const setAiKnowledgeBase = useStore(state => state.setAiKnowledgeBase);
@@ -75,17 +72,14 @@ export default function AIAssistant() {
     const [model, setModel] = useState(aiSettings.model || 'gpt-4o-mini');
     const [endpoint, setEndpoint] = useState(aiSettings.endpoint || '');
 
-    // Real-time Performance State calculation
     const perf = calculatePerformanceState(fullState);
 
-    // Auto-scroll chat history
     useEffect(() => {
         if (chatEndRef.current) {
             chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
         }
     }, [messages, isProcessing]);
 
-    // Cleanup Speech synthesis on unmount
     useEffect(() => {
         return () => {
             stopAgentSpeech();
@@ -100,7 +94,6 @@ export default function AIAssistant() {
         setTimeout(() => setActionToast(''), 4000);
     };
 
-    // --- PERSONA SWITCHER ---
     const handleSelectPersona = (personaId) => {
         playCyberClick();
         setActivePersona(personaId);
@@ -109,7 +102,6 @@ export default function AIAssistant() {
         showActionToast(`${p.icon} Persona aktiv: ${p.name}`);
     };
 
-    // --- AUTONOMOUS ACTION UNDO HANDLER ---
     const handleUndoAction = (msgId, actionCard) => {
         if (!actionCard || actionCard.undone) return;
         const state = useStore.getState();
@@ -151,7 +143,6 @@ export default function AIAssistant() {
                 state.setEditorFiles(prev => (prev || []).filter(f => f.id !== undoPayload.fileId));
             }
 
-            // Update UI message state to reflect action is undone
             setMessages(prev => prev.map(m => {
                 if (m.id === msgId && m.actionCard) {
                     return {
@@ -185,7 +176,6 @@ export default function AIAssistant() {
         }
     };
 
-    // --- VOICE CONTROLS: TTS ---
     const handleToggleSpeech = (msgId, text) => {
         if (isSpeaking && speakingMsgId === msgId) {
             stopAgentSpeech();
@@ -210,7 +200,6 @@ export default function AIAssistant() {
         }
     };
 
-    // --- VOICE CONTROLS: STT ---
     const handleToggleListening = () => {
         if (isListening) {
             if (recognitionRef.current) {
@@ -245,7 +234,6 @@ export default function AIAssistant() {
         recognizer.start();
     };
 
-    // --- PDF UPLOAD ---
     const handleUploadPDF = async () => {
         if (!window.electronAPI) {
             alert("PDF uploading requires the Electron desktop app.");
@@ -273,7 +261,6 @@ export default function AIAssistant() {
         }
     };
 
-    // --- A.H. DATENBANK: LOAD DEFAULT MASTER-PROMPTS (6 MODULES) ---
     const handleLoadDefaultPrompts = () => {
         playCyberClick();
         const existing = aiKnowledgeBase || [];
@@ -292,7 +279,6 @@ export default function AIAssistant() {
         showActionToast(`⚡ ${toAdd.length} A.H. Master-Prompts erfolgreich geladen!`);
     };
 
-    // --- A.H. DATENBANK: CREATE CUSTOM KNOWLEDGE PROMPT ---
     const handleCreateCustomPrompt = (e) => {
         e.preventDefault();
         if (!newPromptTitle.trim() || !newPromptContent.trim()) {
@@ -325,14 +311,13 @@ export default function AIAssistant() {
         setShowAddPromptModal(false);
     };
 
-    // --- SYSTEM CONTEXT BUILDER ---
     const buildSystemContext = (personaKey = activePersona) => {
         const state = useStore.getState();
         const persona = AGENT_PERSONAS[personaKey] || AGENT_PERSONAS.executive;
         const safeMap = (arr, fn) => Array.isArray(arr) ? arr.map(fn).filter(Boolean).join(', ') : 'None';
         const safeMapLines = (arr, fn) => Array.isArray(arr) ? arr.map(fn).filter(Boolean).join('\n') : 'None';
         const currency = state.profile?.currencySymbol || '€';
-        const todayId = new Date().toISOString().split('T')[0];
+        const todayId = toLocalDateStr();
         const todaySpend = (state.expenses || []).filter(e => e.date === todayId).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
 
         const recentExpenses = Array.isArray(state.expenses) ? state.expenses.slice(-5).map(exp => `${currency}${exp.amount} for ${exp.category}`).join(', ') : 'None';
@@ -378,7 +363,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
         `.trim();
     };
 
-    // --- CHAT PROCESSOR WITH EXTENDED AUTONOMOUS MCP TOOL ROUTER ---
     const executeChatPrompt = async (inputPrompt) => {
         const queryText = (inputPrompt || prompt).trim();
         if (!queryText) return;
@@ -403,14 +387,12 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
             let actionCard = null;
             const lowerPrompt = queryText.toLowerCase();
 
-            // 1. SCHEDULE_TIMETABLE Intent
             if (
                 (lowerPrompt.includes('plane') || lowerPrompt.includes('schedule') || lowerPrompt.includes('zeitblock') || lowerPrompt.includes('termin') || lowerPrompt.includes('erinnere mich') || lowerPrompt.includes('reminder') || lowerPrompt.includes('blockiere') || lowerPrompt.includes('zeitfenster')) &&
                 !lowerPrompt.includes('trading plan') && !lowerPrompt.includes('was steht im timetable') && !lowerPrompt.includes('zeige mein timetable')
             ) {
                 const isReminder = lowerPrompt.includes('erinnere') || lowerPrompt.includes('reminder') || lowerPrompt.includes('alarm');
 
-                // Parse day
                 let day = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date());
                 if (lowerPrompt.includes('heute') || lowerPrompt.includes('today')) {
                     day = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date());
@@ -432,7 +414,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 else if (lowerPrompt.includes('samstag') || lowerPrompt.includes('saturday')) day = 'Saturday';
                 else if (lowerPrompt.includes('sonntag') || lowerPrompt.includes('sunday')) day = 'Sunday';
 
-                // Parse times
                 let startTime = '10:00';
                 let endTime = '11:00';
                 const rangeMatch = queryText.match(/(?:von|from)\s*(\d{1,2})(?::(\d{2}))?\s*(?:uhr)?\s*(?:bis|-|to)\s*(\d{1,2})(?::(\d{2}))?\s*(?:uhr)?/i);
@@ -458,7 +439,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     }
                 }
 
-                // Parse title
                 let blockTitle = queryText
                     .replace(/(plane|termin|schedule|zeitblock|blockiere|erinnere mich an|erinnere mich um|erinnere mich|reminder|zeitfenster|einen block|einen termin)/gi, '')
                     .replace(/(?:von|from)?\s*\d{1,2}(?::\d{2})?\s*(?:uhr)?\s*(?:bis|-|to)\s*\d{1,2}(?::\d{2})?\s*(?:uhr)?/gi, '')
@@ -506,7 +486,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 };
             }
 
-            // 2. ADD_GOAL Intent
             else if (
                 (lowerPrompt.startsWith('ziel') || lowerPrompt.includes('neues ziel') || lowerPrompt.includes('setze ziel') || lowerPrompt.includes('add goal') || lowerPrompt.includes('wochenziel') || lowerPrompt.includes('monatsziel') || lowerPrompt.includes('jahresziel') || lowerPrompt.includes('ziel:') || lowerPrompt.includes('goal:')) &&
                 !lowerPrompt.includes('was sind meine ziele') && !lowerPrompt.includes('zeige ziele')
@@ -557,7 +536,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 };
             }
 
-            // 3. ADD_HABIT Intent
             else if (
                 (lowerPrompt.includes('neue gewohnheit') || lowerPrompt.includes('neues habit') || lowerPrompt.includes('gewohnheit erstellen') || lowerPrompt.includes('habit erstellen') || lowerPrompt.includes('habit hinzufügen') || lowerPrompt.includes('tracke habit') || lowerPrompt.includes('neue routine')) &&
                 !lowerPrompt.includes('abhaken') && !lowerPrompt.includes('erledigt') && !lowerPrompt.includes('complete')
@@ -577,7 +555,7 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     repeat: 'Daily',
                     weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
                     createdAt: new Date().toISOString(),
-                    startDate: new Date().toISOString().split('T')[0],
+                    startDate: toLocalDateStr(),
                     streakGoal: null
                 };
 
@@ -604,7 +582,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 };
             }
 
-            // 4. CREATE_JOURNAL Intent
             else if (
                 (lowerPrompt.startsWith('tagebuch') || lowerPrompt.startsWith('journal') || lowerPrompt.includes('tagebucheintrag') || lowerPrompt.includes('journal eintrag') || lowerPrompt.includes('notiere im journal') || lowerPrompt.includes('im tagebuch festhalten')) &&
                 !lowerPrompt.includes('zeige journal') && !lowerPrompt.includes('lese journal')
@@ -621,7 +598,7 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     title: journalTitle,
                     content: journalContent,
                     timestamp: Date.now(),
-                    date: new Date().toISOString().split('T')[0]
+                    date: toLocalDateStr()
                 };
 
                 state.setJournal(prev => [newEntry, ...(prev || [])]);
@@ -645,7 +622,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 };
             }
 
-            // 5. ADD_WATCHLIST Intent
             else if (
                 (lowerPrompt.includes('watchlist') || lowerPrompt.includes('beobachte aktie') || lowerPrompt.includes('aktie hinzufügen') || lowerPrompt.includes('add stock') || lowerPrompt.includes('krypto beobachten') || lowerPrompt.includes('ticker hinzufügen')) &&
                 !lowerPrompt.includes('zeige watchlist') && !lowerPrompt.includes('was ist auf der watchlist')
@@ -683,7 +659,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 };
             }
 
-            // 6. ADD_NOTE Intent
             else if (
                 (lowerPrompt.startsWith('notiz') || lowerPrompt.startsWith('note') || lowerPrompt.includes('speichere notiz') || lowerPrompt.includes('schreibe auf') || lowerPrompt.includes('notiere:')) &&
                 !lowerPrompt.includes('zeige notizen') && !lowerPrompt.includes('was steht in meinen notizen')
@@ -725,7 +700,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 };
             }
 
-            // 7. ADD_EXPENSE Intent
             else if (lowerPrompt.includes('ausgabe') || lowerPrompt.includes('expense') || lowerPrompt.includes('bezahlt') || lowerPrompt.includes('spent') || lowerPrompt.includes('kostet')) {
                 const amountMatch = lowerPrompt.match(/(\d+(?:[.,]\d+)?)\s*(?:€|eur|euro|usd|\$|dollar|chf)?/i) || lowerPrompt.match(/(?:€|eur|euro|usd|\$|dollar)\s*(\d+(?:[.,]\d+)?)/i);
                 if (amountMatch) {
@@ -740,7 +714,7 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                         id: Date.now(),
                         amount,
                         category,
-                        date: new Date().toISOString().split('T')[0]
+                        date: toLocalDateStr()
                     };
                     state.setExpenses(prev => [...prev, newExpense]);
                     playSuccess();
@@ -764,7 +738,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 }
             }
             
-            // 8. ADD_FRIDGE Intent
             else if (lowerPrompt.includes('kühlschrank') || lowerPrompt.includes('fridge') || lowerPrompt.includes('einkauf') || lowerPrompt.includes('food item')) {
                 const foodMatch = lowerPrompt.match(/(?:füge|add|kühlschrank|lebensmittel)\s+([a-zA-ZäöüÄÖÜß\s]{3,20})\s*(?:hinzu|to the fridge|in den kühlschrank)?/i);
                 if (foodMatch) {
@@ -776,7 +749,7 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             name: itemName,
                             status: 'In stock',
                             category: 'Snacks',
-                            addedDate: new Date().toISOString().split('T')[0]
+                            addedDate: toLocalDateStr()
                         };
                         state.setFridge(prev => [...prev, newFridgeItem]);
                         playSuccess();
@@ -801,10 +774,9 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 }
             }
 
-            // 9. COMPLETE_HABIT Intent
             else if (lowerPrompt.includes('habit') || lowerPrompt.includes('gewohnheit') || lowerPrompt.includes('abhaken') || lowerPrompt.includes('check') || lowerPrompt.includes('complete')) {
                 const habitsList = state.habits || [];
-                const todayId = new Date().toISOString().split('T')[0];
+                const todayId = toLocalDateStr();
                 const todayDay = habitsList.find(d => d.id === todayId);
                 let matchedHabit = null;
 
@@ -856,7 +828,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 }
             }
 
-            // 10. LOG_WORKOUT Intent
             else if (lowerPrompt.includes('workout') || lowerPrompt.includes('training') || lowerPrompt.includes('sport') || lowerPrompt.includes('gym') || lowerPrompt.includes('laufen') || lowerPrompt.includes('joggen')) {
                 const workoutMatch = lowerPrompt.match(/(?:workout|training|sport|gym|laufen|joggen)\s+([a-zA-ZäöüÄÖÜß\s]{3,30})/i);
                 let workoutName = workoutMatch ? workoutMatch[1].trim() : 'General Workout';
@@ -872,7 +843,7 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     id: Date.now(),
                     name: workoutName,
                     duration: duration,
-                    date: new Date().toISOString().split('T')[0]
+                    date: toLocalDateStr()
                 };
                 state.setWorkouts(prev => [...(prev || []), newWorkout]);
                 playSuccess();
@@ -938,7 +909,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
         }
     };
 
-    // --- ADD MISSING TO FRIDGE STOCK ---
     const handleAddMissingToFridge = (itemsToAdd) => {
         if (!itemsToAdd || itemsToAdd.length === 0) return;
         const state = useStore.getState();
@@ -962,7 +932,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
             padding: '10px 15px 40px',
             fontFamily: 'var(--font-main, sans-serif)'
         }}>
-            {/* Action Toast */}
             {actionToast && (
                 <div style={{
                     position: 'fixed',
@@ -987,7 +956,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 </div>
             )}
 
-            {/* PREVIEW WINDOW / CHAT TERMINAL CONTAINER */}
             <div style={{
                 background: 'rgba(11, 14, 23, 0.85)',
                 border: '1px solid var(--border-color)',
@@ -999,7 +967,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                 flexDirection: 'column',
                 minHeight: '640px'
             }}>
-                {/* 1. Mac-Style Window Header Titlebar */}
                 <div style={{
                     padding: '12px 18px',
                     background: 'rgba(0, 0, 0, 0.45)',
@@ -1010,7 +977,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     justifyContent: 'space-between',
                     gap: '10px'
                 }}>
-                    {/* Left: Window Traffic Dots */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div style={{ width: '11px', height: '11px', borderRadius: '50%', background: '#ff5f56', boxShadow: '0 0 6px #ff5f5666' }}></div>
                         <div style={{ width: '11px', height: '11px', borderRadius: '50%', background: '#ffbd2e', boxShadow: '0 0 6px #ffbd2e66' }}></div>
@@ -1038,7 +1004,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                         </span>
                     </div>
 
-                    {/* Right: Window Navigation Tabs */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <button
                             type="button"
@@ -1128,7 +1093,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     </div>
                 </div>
 
-                {/* 2. Mini Performance State Ribbon Strip */}
                 <div style={{
                     padding: '8px 18px',
                     background: 'rgba(0, 0, 0, 0.25)',
@@ -1156,7 +1120,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     </div>
                 </div>
 
-                {/* 2.5 Cyber Persona Selector Bar */}
                 <div style={{
                     padding: '7px 18px',
                     background: 'rgba(0, 0, 0, 0.4)',
@@ -1215,7 +1178,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     })}
                 </div>
 
-                {/* 2.6 Active A.H. Directive Ribbon (Steering response prompts) */}
                 {activeDocId && (
                     <div style={{
                         padding: '6px 18px',
@@ -1257,9 +1219,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     </div>
                 )}
 
-                {/* 3. WINDOW CONTENT AREA */}
-
-                {/* TAB: CHAT PREVIEW VIEW */}
                 {activeTab === 'chat' && (
                     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '460px' }}>
                         {/* Model Loading Screen with Percentage Bar when local model is initializing */}
@@ -1275,7 +1234,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             </div>
                         ) : (
                             <>
-                                {/* Chat History Messages */}
                                 <div style={{
                                     flex: 1,
                                     padding: '20px',
@@ -1304,12 +1262,10 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                         position: 'relative'
                                     }}
                                 >
-                                    {/* Message Text */}
                                     <div style={{ whiteSpace: 'pre-wrap' }}>
                                         {msg.text}
                                     </div>
 
-                                    {/* Visual Cyber Action Card with Undo & Open */}
                                     {msg.actionCard && (
                                         <div style={{
                                             marginTop: '12px',
@@ -1322,7 +1278,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                             overflow: 'hidden',
                                             transition: 'all 0.25s ease'
                                         }}>
-                                            {/* Glow Accent Stripe */}
                                             {!msg.actionCard.undone && (
                                                 <div style={{
                                                     position: 'absolute',
@@ -1425,7 +1380,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                         </div>
                                     )}
 
-                                    {/* Pseudo-MCP Status Card */}
                                     {msg.statusTag && !msg.actionCard && (
                                         <div style={{
                                             marginTop: '10px',
@@ -1445,7 +1399,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                         </div>
                                     )}
 
-                                    {/* Missing Ingredients Detection Pill */}
                                     {msg.missingIngredients && msg.missingIngredients.length > 0 && (
                                         <div style={{
                                             marginTop: '10px',
@@ -1481,7 +1434,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                         </div>
                                     )}
 
-                                    {/* Footer Toolbar: Audio TTS & Copy */}
                                     {msg.sender === 'agent' && (
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '10px', paddingTop: '6px', borderTop: '1px solid rgba(255,255,255,0.05)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                                             <span>{msg.timestamp}</span>
@@ -1520,7 +1472,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                 </div>
                             ))}
 
-                            {/* Processing Indicator */}
                             {isProcessing && (
                                 <div style={{
                                     alignSelf: 'flex-start',
@@ -1542,7 +1493,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             <div ref={chatEndRef} />
                         </div>
 
-                        {/* A.H. PROMPT-ARSENAL: 1-Click Response Prompt Templates */}
                         <div style={{
                             padding: '8px 18px 6px',
                             borderTop: '1px solid rgba(255, 255, 255, 0.05)',
@@ -1615,7 +1565,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             </div>
                         </div>
 
-                        {/* Autonomous NLP Quick Commands Row */}
                         <div style={{
                             display: 'flex',
                             gap: '7px',
@@ -1746,7 +1695,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             </button>
                         </div>
 
-                        {/* Bottom Chat Input Bar */}
                         <form
                             onSubmit={(e) => { e.preventDefault(); executeChatPrompt(prompt); }}
                             style={{
@@ -1758,7 +1706,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                 gap: '10px'
                             }}
                         >
-                            {/* Voice Language Pill */}
                             <button
                                 type="button"
                                 onClick={() => setVoiceLang(voiceLang === 'de-DE' ? 'en-US' : 'de-DE')}
@@ -1777,7 +1724,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                 {voiceLang === 'de-DE' ? '🇩🇪 DE' : '🇺🇸 EN'}
                             </button>
 
-                            {/* Voice STT Microphone Button */}
                             <button
                                 type="button"
                                 onClick={handleToggleListening}
@@ -1802,7 +1748,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                 {isListening ? '⏹️' : '🎙️'}
                             </button>
 
-                            {/* Text Input */}
                             <input
                                 type="text"
                                 placeholder={isListening ? "Listening to your voice..." : "Type or speak to Agent Hunter..."}
@@ -1821,7 +1766,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                 }}
                             />
 
-                            {/* Send Button */}
                             <button
                                 type="submit"
                                 disabled={!isReady || isProcessing || prompt.trim() === ''}
@@ -1849,7 +1793,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     </div>
                 )}
 
-                {/* TAB: PERFORMANCE STATE STATS VIEW */}
                 {activeTab === 'stats' && (
                     <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1874,7 +1817,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             </div>
                         </div>
 
-                        {/* Breakdown Bars */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                             {Object.entries(perf.breakdown).map(([key, item]) => (
                                 <div key={key} style={{
@@ -1923,7 +1865,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     </div>
                 )}
 
-                {/* TAB: BLUEPRINT ARCHITECTURE */}
                 {activeTab === 'workflow' && (
                     <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <div>
@@ -1971,10 +1912,8 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     </div>
                 )}
 
-                {/* TAB: A.H. DATENBANK & MASTER-PROMPT BIBLIOTHEK */}
                 {activeTab === 'knowledge' && (
                     <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                        {/* Header & Description */}
                         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '14px' }}>
                             <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
@@ -1999,7 +1938,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                 </p>
                             </div>
 
-                            {/* Main Action Buttons */}
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                 <button
                                     type="button"
@@ -2069,7 +2007,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             </div>
                         </div>
 
-                        {/* PDF Uploading Banner */}
                         {isUploading && (
                             <LoadingScreen
                                 mode="banner"
@@ -2079,7 +2016,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             />
                         )}
 
-                        {/* Inline Form: Add Custom Prompt / Directive */}
                         {showAddPromptModal && (
                             <form
                                 onSubmit={handleCreateCustomPrompt}
@@ -2213,7 +2149,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                             </form>
                         )}
 
-                        {/* Document & Prompt List */}
                         {aiKnowledgeBase.length === 0 ? (
                             <div style={{
                                 padding: '40px 20px',
@@ -2292,7 +2227,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                                 transition: 'all 0.18s ease'
                                             }}
                                         >
-                                            {/* Card Main Row */}
                                             <div
                                                 style={{
                                                     display: 'flex',
@@ -2329,9 +2263,7 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                                     </div>
                                                 </div>
 
-                                                {/* Card Actions */}
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    {/* Active Toggle Button */}
                                                     <button
                                                         type="button"
                                                         onClick={() => {
@@ -2359,7 +2291,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                                         <span>{isActive ? 'AKTIV IN ANTWORTEN' : 'Als Direktive aktivieren'}</span>
                                                     </button>
 
-                                                    {/* Preview Toggle Button */}
                                                     <button
                                                         type="button"
                                                         onClick={() => setPreviewDocId(isPreview ? null : doc.id)}
@@ -2376,7 +2307,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                                         {isPreview ? '✕ Verbergen' : '👁️ Text'}
                                                     </button>
 
-                                                    {/* Delete Button */}
                                                     <button
                                                         type="button"
                                                         onClick={() => {
@@ -2402,7 +2332,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                                                 </div>
                                             </div>
 
-                                            {/* Expandable Preview Accordion */}
                                             {isPreview && (
                                                 <div style={{
                                                     padding: '14px 18px',
@@ -2460,7 +2389,6 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     </div>
                 )}
 
-                {/* TAB: CONFIG / SETTINGS */}
                 {activeTab === 'settings' && (
                     <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <div>

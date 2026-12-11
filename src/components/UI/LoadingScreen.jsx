@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 
-// Helper to format bytes cleanly (e.g., 45.8 MB)
 const formatBytes = (bytes) => {
   if (!bytes || isNaN(bytes) || bytes === 0) return '0 B';
   const k = 1024;
@@ -17,7 +16,6 @@ export default function LoadingScreen({
   onSwitchCloud = null,
   icon = "⚡"
 }) {
-  // Calculate percentage (0 to 100)
   const percent = useMemo(() => {
     if (progress === null || progress === undefined) return 0;
     if (typeof progress === 'number') {
@@ -116,9 +114,7 @@ export default function LoadingScreen({
       boxShadow: isFullscreen ? 'none' : '0 12px 40px rgba(0, 0, 0, 0.6)',
       animation: 'fadeIn 0.3s ease-out'
     }}>
-      {/* Outer Cyber Radar Glow Circle */}
       <div style={{ position: 'relative', width: '90px', height: '90px', marginBottom: '20px' }}>
-        {/* Radar Spinner Ring */}
         <div style={{
           position: 'absolute',
           top: 0,
@@ -131,7 +127,6 @@ export default function LoadingScreen({
           borderRightColor: '#818cf8',
           animation: 'spin 1.4s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite'
         }} />
-        {/* Pulsing Core */}
         <div style={{
           position: 'absolute',
           top: '12px',
@@ -152,7 +147,6 @@ export default function LoadingScreen({
         </div>
       </div>
 
-      {/* Main Title */}
       <h3 style={{
         margin: '0 0 6px 0',
         fontSize: '1.15rem',
@@ -165,7 +159,6 @@ export default function LoadingScreen({
         {title}
       </h3>
 
-      {/* Subtitle */}
       <p style={{
         margin: '0 0 20px 0',
         fontSize: '0.82rem',
@@ -177,7 +170,6 @@ export default function LoadingScreen({
         {subtitle}
       </p>
 
-      {/* Progress Box & Percentage */}
       <div style={{
         width: '100%',
         maxWidth: '460px',
@@ -205,7 +197,6 @@ export default function LoadingScreen({
           </span>
         </div>
 
-        {/* The Animated Progress Bar */}
         <div style={{
           width: '100%',
           height: '10px',
@@ -227,7 +218,6 @@ export default function LoadingScreen({
           }} />
         </div>
 
-        {/* Byte Info & Status details */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', color: '#94a3b8' }}>
           <span>{byteInfo || 'Local In-Browser WASM Execution'}</span>
           <span style={{ color: percent >= 100 ? '#34d399' : '#38bdf8' }}>
@@ -236,7 +226,6 @@ export default function LoadingScreen({
         </div>
       </div>
 
-      {/* Cloud Switcher Option */}
       {onSwitchCloud && (
         <div style={{ marginTop: '20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Taking too long?</span>
@@ -260,7 +249,6 @@ export default function LoadingScreen({
         </div>
       )}
 
-      {/* Keyframe Animations injected inline */}
       <style>{`
         @keyframes spin {
           0% { transform: rotate(0deg); }

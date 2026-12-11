@@ -67,7 +67,6 @@ const CustomSkillNode = ({ data }) => {
     );
   }
 
-  // Border & Background styling
   let borderStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)';
   let bgStyle = isDark ? 'rgba(20, 20, 24, 0.45)' : 'rgba(240, 240, 240, 0.4)';
   let glowStyle = 'none';
@@ -120,7 +119,6 @@ const CustomSkillNode = ({ data }) => {
     >
       <Handle type="target" position={data.targetPos} style={{ visibility: 'hidden' }} />
       
-      {/* Icon */}
       <span style={{
         fontSize: '1.25rem',
         filter: unlockedState ? 'none' : (inProgress || available ? 'none' : 'grayscale(100%) opacity(0.6)'),
@@ -129,7 +127,6 @@ const CustomSkillNode = ({ data }) => {
         {node.icon}
       </span>
 
-      {/* Name */}
       <span style={{
         textOverflow: 'ellipsis',
         overflow: 'hidden',
@@ -139,7 +136,6 @@ const CustomSkillNode = ({ data }) => {
         {node.name}
       </span>
 
-      {/* Status indicator badge */}
       {unlockedState && (
         <span style={{ fontSize: '0.75rem', color: color, flexShrink: 0 }} title="Unlocked">
           ✓
@@ -156,7 +152,6 @@ const CustomSkillNode = ({ data }) => {
         </span>
       )}
 
-      {/* Quest progress mini-bar */}
       {inProgress && activeQuest && (
         <div style={{
           position: 'absolute',
@@ -239,7 +234,6 @@ export default function SkillTree() {
     setSelectedNode(null);
   };
 
-  // Branch statistics
   const branchStats = useMemo(() => {
     const cats = ['Health', 'Mental', 'Spirit', 'Social', 'Career'];
     const stats = {};
@@ -255,7 +249,6 @@ export default function SkillTree() {
     return stats;
   }, [isUnlocked]);
 
-  // Layout calculation in useMemo
   const { layoutedNodes, layoutedEdges } = useMemo(() => {
     const branches = {
       Health: { dir: 'RL', targetPos: Position.Right, sourcePos: Position.Left, nodes: [], edges: [] },
@@ -365,7 +358,6 @@ export default function SkillTree() {
           finalX = pos.x - (minX + maxX) / 2;
         }
 
-        // Filtering logic
         const qMatches = searchQuery.trim() === '' ||
           n.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           (n.habit && n.habit.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -412,7 +404,6 @@ export default function SkillTree() {
     return { layoutedNodes: finalNodes, layoutedEdges: finalEdges };
   }, [isUnlocked, canUnlock, getActiveQuest, theme, categoryFilter, statusFilter, searchQuery]);
 
-  // ReactFlow state hooks
   const [nodes, setNodes, onNodesChange] = useNodesState(layoutedNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(layoutedEdges);
 
@@ -440,7 +431,6 @@ export default function SkillTree() {
 
   return (
     <div className="premium-container skilltree-full-container" style={{ maxWidth: '1400px', height: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Top Header */}
       <div className="skilltree-header">
         <div className="skilltree-header-top">
           <div className="skilltree-title-group">
@@ -457,9 +447,7 @@ export default function SkillTree() {
             </div>
           </div>
 
-          {/* Header Action Shortcuts */}
           <div className="skilltree-actions-group">
-            {/* Rank Button */}
             <button
               className="skill-rank-btn"
               onClick={() => setIsRankModalOpen(true)}
@@ -472,7 +460,6 @@ export default function SkillTree() {
               </span>
             </button>
 
-            {/* Quest Log Button */}
             <button
               className="skill-quest-btn"
               onClick={() => setIsQuestDrawerOpen(true)}
@@ -485,7 +472,6 @@ export default function SkillTree() {
               )}
             </button>
 
-            {/* Life Radar Button */}
             <button
               className="skill-radar-btn"
               onClick={() => setIsRadarModalOpen(true)}
@@ -495,7 +481,6 @@ export default function SkillTree() {
               <span>Life Radar</span>
             </button>
 
-            {/* Reset & Snap */}
             <button className="skilltree-tool-btn" onClick={resetLayout} title="Reset Diagram Layout">
               🔄 Reset
             </button>
@@ -508,7 +493,6 @@ export default function SkillTree() {
           </div>
         </div>
 
-        {/* Branch Completion Bar */}
         <div className="skilltree-branch-strip">
           {Object.entries(branchStats).map(([cat, stats]) => (
             <div
@@ -531,9 +515,7 @@ export default function SkillTree() {
           ))}
         </div>
 
-        {/* Controls / Filter Bar */}
         <div className="skilltree-filter-bar">
-          {/* Category Tabs */}
           <div className="skilltree-tabs">
             {['All', 'Health', 'Mental', 'Spirit', 'Social', 'Career'].map((cat) => (
               <button
@@ -549,7 +531,6 @@ export default function SkillTree() {
             ))}
           </div>
 
-          {/* Status Filter */}
           <div className="skilltree-status-pills">
             {[
               { id: 'All', label: 'All Status' },
@@ -568,7 +549,6 @@ export default function SkillTree() {
             ))}
           </div>
 
-          {/* Search Bar */}
           <div className="skilltree-search-wrap">
             <input
               type="text"
@@ -586,7 +566,6 @@ export default function SkillTree() {
         </div>
       </div>
 
-      {/* ReactFlow Canvas */}
       <div className="notion-block" style={{ flex: 1, padding: 0, height: '70vh', width: '100%', overflow: 'hidden' }}>
         <ReactFlow
           nodes={nodes}
@@ -607,7 +586,6 @@ export default function SkillTree() {
         </ReactFlow>
       </div>
 
-      {/* Selected Skill Modal */}
       {selectedNode && (
         <div className="skill-modal-overlay" onClick={() => setSelectedNode(null)}>
           <div
@@ -633,7 +611,6 @@ export default function SkillTree() {
 
             <p className="skill-modal-desc">{selectedNode.desc || 'No description available.'}</p>
 
-            {/* Core Habit */}
             {selectedNode.habit && (
               <div className="skill-modal-section">
                 <div className="skill-modal-sec-title">AUTOMATED CORE HABIT</div>
@@ -649,7 +626,6 @@ export default function SkillTree() {
               </div>
             )}
 
-            {/* Perk / Passive Buff */}
             {selectedNode.perk && (
               <div className="skill-modal-section">
                 <div className="skill-modal-sec-title">PASSIVE RANK PERK</div>
@@ -660,7 +636,6 @@ export default function SkillTree() {
               </div>
             )}
 
-            {/* Requirements & Quest */}
             <div className="skill-modal-section">
               <div className="skill-modal-sec-title">UNLOCK CRITERIA</div>
               <div className="skill-reqs-grid">
@@ -676,7 +651,6 @@ export default function SkillTree() {
                 )}
               </div>
 
-              {/* Prerequisite skills */}
               {selectedNode.reqs && selectedNode.reqs.length > 0 && selectedNode.id !== 'core' && (
                 <div className="skill-prereqs-list">
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Prerequisites:</span>
@@ -701,7 +675,6 @@ export default function SkillTree() {
               )}
             </div>
 
-            {/* Active Quest Status */}
             {getActiveQuest(selectedNode.id) && (
               <div className="skill-modal-section active-quest-box">
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', fontWeight: 700 }}>
@@ -720,7 +693,6 @@ export default function SkillTree() {
               </div>
             )}
 
-            {/* Action Buttons */}
             <div className="skill-modal-actions">
               {isUnlocked(selectedNode.id) ? (
                 <button className="notion-btn" disabled style={{ flex: 1, opacity: 0.6 }}>
@@ -770,20 +742,17 @@ export default function SkillTree() {
         </div>
       )}
 
-      {/* Quest Drawer */}
       <SkillQuestDrawer
         isOpen={isQuestDrawerOpen}
         onClose={() => setIsQuestDrawerOpen(false)}
         onSelectSkill={(skill) => setSelectedNode(skill)}
       />
 
-      {/* Rank Roadmap Modal */}
       <RankRoadmapModal
         isOpen={isRankModalOpen}
         onClose={() => setIsRankModalOpen(false)}
       />
 
-      {/* Life Balance Radar Modal */}
       {isRadarModalOpen && (
         <div className="skill-modal-overlay" onClick={() => setIsRadarModalOpen(false)}>
           <div

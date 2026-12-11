@@ -1,6 +1,5 @@
 // Preset RSS Feeds for instant access with 10 Top Global Media Powerhouses
 export const DEFAULT_NEWS_FEEDS = [
-  // 1. NEWS AGENCIES (The Verified Fact Standard)
   {
     id: 'reuters',
     name: 'Reuters',
@@ -41,7 +40,6 @@ export const DEFAULT_NEWS_FEEDS = [
     icon: '🛡️'
   },
 
-  // 2. GLOBAL REACH & BREAKING NEWS POWERHOUSES
   {
     id: 'bbc',
     name: 'BBC News',
@@ -95,7 +93,6 @@ export const DEFAULT_NEWS_FEEDS = [
     icon: '🌿'
   },
 
-  // 3. GEOPOLITICS, MARKETS & MULTI-PERSPECTIVE
   {
     id: 'bloomberg',
     name: 'Bloomberg',
@@ -136,7 +133,6 @@ export const DEFAULT_NEWS_FEEDS = [
     icon: '🧭'
   },
 
-  // 4. TECH, SCIENCE & REGIONAL LEADERS
   {
     id: 'tagesschau',
     name: 'Tagesschau',
@@ -469,21 +465,18 @@ const CURATED_STORIES = [
   }
 ];
 
-// Helper: Estimate Reading Time
 export const estimateReadTime = (text = '') => {
   const words = text.trim().split(/\s+/).length;
   const minutes = Math.max(1, Math.ceil(words / 200));
   return `${minutes} min`;
 };
 
-// Helper: Strip HTML tags
 export const stripHtml = (html = '') => {
   if (!html) return '';
   const doc = new DOMParser().parseFromString(html, 'text/html');
   return doc.body.textContent || '';
 };
 
-// Helper: Fetch with timeout
 const fetchWithTimeout = async (url, options = {}, timeoutMs = 6000) => {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
@@ -497,7 +490,6 @@ const fetchWithTimeout = async (url, options = {}, timeoutMs = 6000) => {
   }
 };
 
-// 1. Fetch Hacker News Top Stories
 export const fetchHackerNews = async (limit = 12) => {
   try {
     const topIdsRes = await fetchWithTimeout('https://hacker-news.firebaseio.com/v0/topstories.json');
@@ -541,7 +533,6 @@ export const fetchHackerNews = async (limit = 12) => {
   }
 };
 
-// 2. Fetch Dev.to Tech Articles
 export const fetchDevToArticles = async (limit = 10) => {
   try {
     const res = await fetchWithTimeout(`https://dev.to/api/articles?per_page=${limit}&top=7`);
@@ -570,7 +561,6 @@ export const fetchDevToArticles = async (limit = 10) => {
   }
 };
 
-// 3. Fetch Crypto & Market News
 export const fetchCryptoNews = async (limit = 10) => {
   try {
     const res = await fetchWithTimeout('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
@@ -598,11 +588,9 @@ export const fetchCryptoNews = async (limit = 10) => {
   }
 };
 
-// 4. Fetch an RSS feed using RSS2JSON or CORS proxies
 export const fetchRssFeed = async (feed) => {
   const { url, name, category, language, tier, tierLabel, country } = feed;
 
-  // Try rss2json proxy first
   try {
     const rss2jsonUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}&api_key=&count=10`;
     const res = await fetchWithTimeout(rss2jsonUrl, {}, 5000);
@@ -701,7 +689,6 @@ export const fetchRssFeed = async (feed) => {
   return [];
 };
 
-// Helper: Category default images
 export const getCategoryDefaultImage = (category = 'World') => {
   switch (category) {
     case 'Tech':
@@ -719,7 +706,6 @@ export const getCategoryDefaultImage = (category = 'World') => {
   }
 };
 
-// Main Aggregator: Fetches and blends all sources
 export const fetchAllNewsArticles = async ({ customFeeds = [], enabledFeedIds = null } = {}) => {
   const feedsToFetch = (customFeeds.length > 0 ? customFeeds : DEFAULT_NEWS_FEEDS)
     .filter(f => enabledFeedIds ? enabledFeedIds.includes(f.id) : f.enabled !== false);
@@ -743,7 +729,6 @@ export const fetchAllNewsArticles = async ({ customFeeds = [], enabledFeedIds = 
   // Combine with curated stories to ensure rich variety
   const combined = [...fetchedArticles, ...CURATED_STORIES];
 
-  // Deduplicate by URL and Title
   const seenUrls = new Set();
   const seenTitles = new Set();
   const uniqueArticles = [];
@@ -757,7 +742,6 @@ export const fetchAllNewsArticles = async ({ customFeeds = [], enabledFeedIds = 
     }
   }
 
-  // Sort by publication date (newest first)
   uniqueArticles.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
 
   return uniqueArticles;
@@ -778,7 +762,6 @@ export const generateLocalSummary = (title, content = '') => {
     };
   }
 
-  // Split into sentences
   const sentences = content.replace(/([.?!])\s*(?=[A-ZÄÖÜ])/g, "$1|").split("|").map(s => s.trim()).filter(s => s.length > 20);
 
   // Positive & negative keyword lists for sentiment analysis
@@ -798,7 +781,6 @@ export const generateLocalSummary = (title, content = '') => {
   // Extract top 2-3 most informative sentences for TL;DR
   const tldr = sentences.slice(0, 2).join(' ') || title;
 
-  // Extract key takeaways
   const takeaways = [];
   if (sentences.length >= 3) {
     takeaways.push(sentences[0]);
@@ -820,7 +802,6 @@ export const generateLocalSummary = (title, content = '') => {
   };
 };
 
-// Text-to-Speech (TTS) SpeechSynthesis helper
 export const speakArticleText = (text, lang = 'de-DE', rate = 1.0, onEnd = null) => {
   if (!('speechSynthesis' in window)) {
     alert('Text-to-Speech is not supported in this browser environment.');
@@ -834,7 +815,6 @@ export const speakArticleText = (text, lang = 'de-DE', rate = 1.0, onEnd = null)
   utterance.rate = rate || 1.0;
   utterance.pitch = 1.0;
 
-  // Try to find matching voice
   const voices = window.speechSynthesis.getVoices();
   const targetLang = lang.startsWith('de') ? 'de' : 'en';
   const voice = voices.find(v => v.lang.startsWith(targetLang));

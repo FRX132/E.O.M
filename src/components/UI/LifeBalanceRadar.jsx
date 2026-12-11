@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useStore } from '../../store';
 import { SKILL_DEF } from '../../constants';
+import { toLocalDateStr } from '../../services/dateUtils';
 
 export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDimensions, width = 260, height = 260 }) {
   const skills = useStore((state) => state.skills || []);
@@ -33,7 +34,6 @@ export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDi
         };
       });
 
-      // 6th dimension: Total Skill Mastery
       const totalUnlocked = skills.length;
       const totalSkills = SKILL_DEF.length;
       const totalPct = Math.round((totalUnlocked / totalSkills) * 100);
@@ -47,8 +47,7 @@ export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDi
       return dims;
     }
 
-    // Default Overview mode
-    const today = new Date().toISOString().split('T')[0];
+    const today = toLocalDateStr();
     const todayHabitDay = habits.find((d) => d.id === today);
     const habitTotal = todayHabitDay?.habits?.length || 0;
     const habitDone = todayHabitDay?.habits?.filter((h) => h.done)?.length || 0;
@@ -93,7 +92,6 @@ export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDi
   return (
     <div className="life-balance-radar-wrap" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
       <svg viewBox={`0 0 ${width} ${height}`} className="radar-svg" style={{ maxWidth: `${width}px` }}>
-        {/* Web circles / concentric grid */}
         {[0.25, 0.5, 0.75, 1].map((scale, sIdx) => {
           const pts = Array.from({ length: totalPoints }).map((_, i) => {
             const angle = (Math.PI * 2 / totalPoints) * i - Math.PI / 2;
@@ -103,7 +101,6 @@ export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDi
           return <polygon key={sIdx} points={pts} className="radar-web-circle" />;
         })}
 
-        {/* Axis radial lines */}
         {Array.from({ length: totalPoints }).map((_, i) => {
           const angle = (Math.PI * 2 / totalPoints) * i - Math.PI / 2;
           const x2 = cx + maxR * Math.cos(angle);
@@ -111,10 +108,8 @@ export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDi
           return <line key={i} x1={cx} y1={cy} x2={x2} y2={y2} className="radar-axis-line" />;
         })}
 
-        {/* Data polygon */}
         <polygon points={polygonPoints} className="radar-data-polygon" />
 
-        {/* Dimension data vertices */}
         {radarDimensions.map((d, i) => {
           const { x, y } = getCoord(d.value, i);
           return (
@@ -130,7 +125,6 @@ export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDi
           );
         })}
 
-        {/* Outer text labels */}
         {radarDimensions.map((d, i) => {
           const angle = (Math.PI * 2 / totalPoints) * i - Math.PI / 2;
           const labelR = maxR + 20;
@@ -144,7 +138,6 @@ export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDi
         })}
       </svg>
 
-      {/* Legend / Breakdown Pills */}
       {mode === 'skills' && (
         <div style={{
           display: 'grid',

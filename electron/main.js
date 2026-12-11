@@ -1,21 +1,72 @@
-import { app, BrowserWindow, globalShortcut, dialog, ipcMain } from 'electron';
+import { app, BrowserWindow, globalShortcut, dialog, ipcMain, shell, systemPreferences, powerMonitor } from 'electron';
 import fs from 'fs';
 import os from 'os';
+import process from 'process';
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const require = createRequire(import.meta.url);
 const { autoUpdater } = require('electron-updater');
-const pdfParse = require('pdf-parse');
+const { PDFParse } = require('pdf-parse');
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Very simple flag to detect dev mode vs production mode
-// Defaulting to dev for our `concurrently` script, production otherwise
 const isDev = !app.isPackaged;
 
 let mainWindow;
+
+const DEV_URL = 'http://localhost:5173';
+
+// Only the app itself (bundled file:// build or the Vite dev server) is trusted.
+function isAppUrl(url) {
+  try {
+    const u = new URL(url);
+    if (isDev) return u.origin === DEV_URL;
+    return u.protocol === 'file:';
+  } catch {
+    return false;
+  }
+}
+
+function openExternalSafely(url) {
+  try {
+    const { protocol } = new URL(url);
+    if (protocol === 'https:' || protocol === 'http:' || protocol === 'mailto:') {
+      shell.openExternal(url);
+    }
+  } catch {
+    // malformed URL: nothing to open
+  }
+}
+
+// Reject IPC calls that do not come from the app's own page.
+function assertTrustedSender(event) {
+  const url = event.senderFrame?.url || '';
+  if (!isAppUrl(url)) {
+    throw new Error(`Blocked IPC from untrusted origin: ${url}`);
+  }
+}
+
+// The auto-backup folder must have been chosen by the user via the native dialog.
+// It is remembered in userData so it survives restarts.
+const approvedBackupFile = () => path.join(app.getPath('userData'), 'approved-backup-folder.json');
+
+function readApprovedBackupFolder() {
+  try {
+    return JSON.parse(fs.readFileSync(approvedBackupFile(), 'utf-8')).folder || null;
+  } catch {
+    return null;
+  }
+}
+
+function writeApprovedBackupFolder(folder) {
+  try {
+    fs.writeFileSync(approvedBackupFile(), JSON.stringify({ folder }), 'utf-8');
+  } catch (e) {
+    console.error('Could not store approved backup folder:', e);
+  }
+}
 
 function readFilesRecursively(dir, rootDirName, baseDir) {
   let results = [];
@@ -66,25 +117,37 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: false // Required for some native modules if we add them later
+      sandbox: true, // Preload only uses contextBridge/ipcRenderer, so sandboxing is safe
+      devTools: isDev // DevTools in a packaged build would give access to all data behind the app lock
     },
   });
 
+  // Links with target="_blank" / window.open: never open as an in-app window
+  // (it would inherit the preload and window.electronAPI). Use the system browser.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    openExternalSafely(url);
+    return { action: 'deny' };
+  });
+
+  // Block navigation away from the app inside the main window.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!isAppUrl(url)) {
+      event.preventDefault();
+      openExternalSafely(url);
+    }
+  });
+
   if (isDev) {
-    // Load Vite Dev Server
-    mainWindow.loadURL('http://localhost:5173');
-    // Open DevTools
-    // mainWindow.webContents.openDevTools();
+    mainWindow.loadURL(DEV_URL);
   } else {
-    // Load built React assets
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 }
 
 app.whenReady().then(() => {
 
-  // Set up native IPC bindings before creating the window
   ipcMain.handle('save-backup', async (event, dataStr) => {
+    assertTrustedSender(event);
     const { filePath } = await dialog.showSaveDialog({
       title: 'Save Backup',
       defaultPath: `life_os_backup_${new Date().toISOString().split('T')[0]}.json`,
@@ -97,12 +160,14 @@ app.whenReady().then(() => {
     return false;
   });
 
-  ipcMain.handle('select-auto-backup-folder', async () => {
+  ipcMain.handle('select-auto-backup-folder', async (event) => {
+    assertTrustedSender(event);
     const { filePaths } = await dialog.showOpenDialog({
       title: 'Select Auto-Backup Folder',
       properties: ['openDirectory']
     });
     if (filePaths && filePaths.length > 0) {
+      writeApprovedBackupFolder(path.resolve(filePaths[0]));
       return filePaths[0];
     }
     return null;
@@ -110,6 +175,19 @@ app.whenReady().then(() => {
 
   ipcMain.handle('auto-backup-save', async (event, folderPath, dataStr) => {
     try {
+      assertTrustedSender(event);
+      if (typeof folderPath !== 'string' || typeof dataStr !== 'string') return false;
+      const requested = path.resolve(folderPath);
+      let approved = readApprovedBackupFolder();
+      if (!approved) {
+        // Migration for folders chosen before this check existed (trust on first use)
+        approved = requested;
+        writeApprovedBackupFolder(approved);
+      }
+      if (requested !== approved) {
+        console.warn('Auto backup blocked: folder was not selected via dialog:', requested);
+        return false;
+      }
       if (fs.existsSync(folderPath)) {
         const fullPath = path.join(folderPath, 'EOM_AutoBackup.json');
         fs.writeFileSync(fullPath, dataStr, 'utf-8');
@@ -122,7 +200,8 @@ app.whenReady().then(() => {
     }
   });
 
-  ipcMain.handle('load-backup', async () => {
+  ipcMain.handle('load-backup', async (event) => {
+    assertTrustedSender(event);
     const { filePaths } = await dialog.showOpenDialog({
       title: 'Load Backup',
       properties: ['openFile'],
@@ -135,7 +214,8 @@ app.whenReady().then(() => {
     return null;
   });
 
-  ipcMain.handle('parse-pdf', async () => {
+  ipcMain.handle('parse-pdf', async (event) => {
+    assertTrustedSender(event);
     const { filePaths } = await dialog.showOpenDialog({
       title: 'Select PDF Document',
       properties: ['openFile'],
@@ -145,7 +225,14 @@ app.whenReady().then(() => {
     if (filePaths && filePaths.length > 0) {
       try {
         const dataBuffer = fs.readFileSync(filePaths[0]);
-        const data = await pdfParse(dataBuffer);
+        // pdf-parse v2: class-based API (v1's pdfParse(buffer) no longer exists)
+        const parser = new PDFParse({ data: dataBuffer });
+        let data;
+        try {
+          data = await parser.getText();
+        } finally {
+          await parser.destroy();
+        }
         return {
           success: true,
           text: data.text,
@@ -159,7 +246,8 @@ app.whenReady().then(() => {
     return { success: false, error: 'No file selected' };
   });
 
-  ipcMain.handle('select-files', async () => {
+  ipcMain.handle('select-files', async (event) => {
+    assertTrustedSender(event);
     const { filePaths } = await dialog.showOpenDialog({
       title: 'Select Text/Markdown Files',
       properties: ['openFile', 'multiSelections'],
@@ -189,7 +277,8 @@ app.whenReady().then(() => {
     return { success: false, error: 'No files selected' };
   });
 
-  ipcMain.handle('select-vault-directory', async () => {
+  ipcMain.handle('select-vault-directory', async (event) => {
+    assertTrustedSender(event);
     const { filePaths } = await dialog.showOpenDialog({
       title: 'Select Folder / Obsidian Vault',
       properties: ['openDirectory']
@@ -208,7 +297,29 @@ app.whenReady().then(() => {
     return { success: false, error: 'No directory selected' };
   });
 
-  ipcMain.handle('get-local-ip', async () => {
+  ipcMain.handle('touchid-available', async (event) => {
+    assertTrustedSender(event);
+    try {
+      return process.platform === 'darwin' && systemPreferences.canPromptTouchID();
+    } catch {
+      return false;
+    }
+  });
+
+  ipcMain.handle('touchid-prompt', async (event, reason) => {
+    assertTrustedSender(event);
+    if (process.platform !== 'darwin') return false;
+    try {
+      const text = typeof reason === 'string' && reason.length < 120 ? reason : 'unlock E.O.M';
+      await systemPreferences.promptTouchID(text);
+      return true;
+    } catch {
+      return false; // cancelled or failed
+    }
+  });
+
+  ipcMain.handle('get-local-ip', async (event) => {
+    assertTrustedSender(event);
     const interfaces = os.networkInterfaces();
     for (const interfaceName in interfaces) {
       const addresses = interfaces[interfaceName];
@@ -223,8 +334,13 @@ app.whenReady().then(() => {
 
   createWindow();
 
-  // ----- Auto-Updater Logic -----
-  // The app will check for updates on startup in production
+  // Lock the app when the computer is locked or goes to sleep
+  const requestLock = () => {
+    BrowserWindow.getAllWindows().forEach((win) => win.webContents.send('app-lock-request'));
+  };
+  powerMonitor.on('lock-screen', requestLock);
+  powerMonitor.on('suspend', requestLock);
+
   if (!isDev) {
     try {
       autoUpdater.checkForUpdatesAndNotify();
@@ -247,15 +363,17 @@ app.whenReady().then(() => {
       console.error('Failed to check for updates:', err);
     }
   }
-  // -------------------------------
 
-  // Add shortcut to easily open Developer Tools anywhere
-  globalShortcut.register('CommandOrControl+Shift+I', () => {
-    const win = BrowserWindow.getFocusedWindow();
-    if (win) {
-      win.webContents.toggleDevTools();
-    }
-  });
+  // Dev only: DevTools would bypass the app lock, and a global shortcut
+  // steals Cmd+Shift+I from other apps.
+  if (isDev) {
+    globalShortcut.register('CommandOrControl+Shift+I', () => {
+      const win = BrowserWindow.getFocusedWindow();
+      if (win) {
+        win.webContents.toggleDevTools();
+      }
+    });
+  }
 
   app.on('activate', function () {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -267,6 +385,5 @@ app.on('will-quit', () => {
 });
 
 app.on('window-all-closed', function () {
-  // eslint-disable-next-line no-undef
   if (process.platform !== 'darwin') app.quit();
 });

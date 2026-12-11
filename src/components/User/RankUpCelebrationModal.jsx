@@ -29,7 +29,6 @@ export default function RankUpCelebrationModal() {
   return (
     <div className="rank-up-overlay" onClick={dismissRankUp}>
       <div className="rank-up-card" onClick={(e) => e.stopPropagation()} style={{ '--rank-color': newRank.color, '--rank-glow': newRank.glowColor }}>
-        {/* Glow halo */}
         <div className="rank-up-glow-halo" />
 
         <div className="rank-up-badge-top">
@@ -43,7 +42,6 @@ export default function RankUpCelebrationModal() {
         <h2 className="rank-up-name">{newRank.title}</h2>
         <p className="rank-up-subtitle">{newRank.subtitle}</p>
 
-        {/* Transition Pills */}
         <div className="rank-up-transition-row">
           <div className="rank-transition-chip old">
             <span className="chip-label">Previous</span>
@@ -56,7 +54,6 @@ export default function RankUpCelebrationModal() {
           </div>
         </div>
 
-        {/* Unlocked Perks */}
         <div className="rank-up-perks-box">
           <div className="rank-up-perk-header">🌟 UNLOCKED RANK PERKS</div>
           <div className="rank-up-perk-content">

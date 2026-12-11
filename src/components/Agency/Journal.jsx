@@ -41,7 +41,6 @@ export default function Journal() {
 
   const activeEntry = journal.find(e => e.id === activeEntryId);
 
-  // Derived state
   const sortedJournal = [...journal].sort((a, b) => b.timestamp - a.timestamp);
   const filteredJournal = sortedJournal.filter(e => {
     const matchesSearch =
@@ -122,7 +121,6 @@ export default function Journal() {
 
       <div style={{ display: 'flex', flex: 1, gap: '20px', minHeight: 0 }}>
         
-        {/* LEFT PANEL: LIST */}
         <div className="premium-card" style={{ width: '300px', minWidth: '180px', maxWidth: '600px', resize: 'horizontal', overflow: 'auto', display: 'flex', flexDirection: 'column', padding: '16px', gap: '12px' }}>
           <button 
             onClick={handleCreateNew} 
@@ -146,7 +144,6 @@ export default function Journal() {
             }}
           />
 
-          {/* Mood Filter Row */}
           <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', padding: '2px 0' }}>
             <button
               type="button"
@@ -222,11 +219,9 @@ export default function Journal() {
           </div>
         </div>
 
-        {/* RIGHT PANEL: EDITOR/VIEWER */}
         <div className="premium-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '24px', overflow: 'hidden' }}>
           {activeEntry ? (
             isEditing ? (
-              // EDIT MODE
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexShrink: 0 }}>
                   <input 
@@ -248,7 +243,6 @@ export default function Journal() {
                   />
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     
-                    {/* Segmented view mode selector */}
                     <div style={{ display: 'flex', background: 'var(--bg-main)', padding: '2px', borderRadius: '6px', border: '1px solid var(--border-color)', gap: '2px', marginRight: '8px' }}>
                       <button 
                         onClick={() => changeViewMode('edit')} 
@@ -281,7 +275,6 @@ export default function Journal() {
                   </div>
                 </div>
 
-                {/* Mood Selector Row in Edit Mode */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: 700 }}>Mood:</span>
                   {MOOD_OPTIONS.map(m => {
@@ -357,7 +350,6 @@ export default function Journal() {
                 </div>
               </div>
             ) : (
-              // VIEW MODE
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
                   <div>

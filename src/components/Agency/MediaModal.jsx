@@ -40,7 +40,6 @@ export default function MediaModal({ isOpen, onClose, onSave, initialData, type 
   const handleSave = () => {
     if (!mediaData.title) return;
     
-    // Generate default image if none provided
     const defaultImg = type === 'Book' 
       ? `https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&h=600&fit=crop&q=80`
       : `https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&h=600&fit=crop&q=80`;
