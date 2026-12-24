@@ -130,7 +130,7 @@ export const buildClusters = (store) => {
       toNode: (e, i) => ({
         id: `expense-${e.id || i}`,
         type: 'finance',
-        data: { title: e.note || e.category, amount: `${e.amount} ${currencySymbol}`, category: e.category, date: e.date }
+        data: { title: e.name || e.category, amount: `${e.amount} ${currencySymbol}`, category: e.category, date: e.date }
       })
     },
     {

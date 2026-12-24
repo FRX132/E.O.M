@@ -7,6 +7,7 @@ import { persistentStorage, onPersisted, onStorageError, requestPersistentStorag
 import { createProfileImageStorage, mergeImages, imagesKey } from './services/profileImageStorage';
 import { setupMaster } from './services/vaultCrypto';
 import { toLocalDateStr } from './services/dateUtils';
+import { bookRecurringExpenses, retireOldRecurrences } from './services/recurringExpenses';
 
 // Pre-IndexedDB data lived in separate localStorage keys. Keys read here are
 // deleted after hydration so they are not parsed again on every start.
@@ -375,11 +376,22 @@ const syncHabitsInternal = (currentHabits, templates, unlockedSkills, skillDefs)
 
 export const useStore = create(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...initialState,
 
       setProfile: (newProfile) => set((state) => ({ profile: { ...state.profile, ...newProfile } })),
       setExpenses: (updater) => set((state) => ({ expenses: typeof updater === 'function' ? updater(state.expenses) : updater })),
+      // Books recurring expenses that have become due. Past months before the first run stay untouched.
+      bookRecurring: () => {
+        const { expenses, financeSettings } = get();
+        const today = toLocalDateStr();
+        const firstRun = !financeSettings?.recurringSince;
+        const since = firstRun ? `${today.slice(0, 7)}-01` : financeSettings.recurringSince;
+        const current = expenses || [];
+        const next = bookRecurringExpenses(firstRun ? retireOldRecurrences(current) : current, today, since);
+        if (!firstRun && next === current) return;
+        set({ expenses: next, financeSettings: { ...financeSettings, recurringSince: since } });
+      },
       setAssets: (updater) => set((state) => ({ assets: typeof updater === 'function' ? updater(state.assets) : updater })),
       setHabits: (updater) => set((state) => ({ habits: typeof updater === 'function' ? updater(state.habits) : updater })),
       setGoals: (updater) => set((state) => ({ goals: typeof updater === 'function' ? updater(state.goals) : updater })),

@@ -53,7 +53,7 @@ export default function LifeBalanceRadar({ mode = 'skills', dimensions: customDi
     const habitDone = todayHabitDay?.habits?.filter((h) => h.done)?.length || 0;
     const habitPct = habitTotal > 0 ? (habitDone / habitTotal) * 100 : 30;
 
-    const netWorth = (assets || []).reduce((acc, a) => acc + (Number(a.value) || 0), 0) -
+    const netWorth = (assets || []).reduce((acc, a) => acc + (Number(a.amount) || 0), 0) -
       (expenses || []).reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
 
     const completedBlocks = (timetableBlocks || []).filter((b) => b.completed).length;

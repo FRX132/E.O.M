@@ -10,6 +10,7 @@ import './components/Styles/Templates_Interface.css';
 import Overview from './components/User/Overview';
 import Auth from './components/User/Auth';
 import { useAutoLock, useHydrated } from './hooks/useAutoLock';
+import { useToday } from './hooks/useToday';
 import ProfileModal from './components/User/ProfileModal';
 import LoadingScreen from './components/UI/LoadingScreen';
 import CommandPalette from './components/Functions/CommandPalette';
@@ -375,6 +376,13 @@ function App() {
       syncHabits(SKILL_DEF);
     }
   }, [isAuthenticated, unlockedSkills, syncHabits]);
+
+  // On unlock, on a new day and on page changes (covers entries added with a past date)
+  const bookRecurring = useStore((state) => state.bookRecurring);
+  const today = useToday();
+  useEffect(() => {
+    if (isAuthenticated) bookRecurring();
+  }, [isAuthenticated, today, location.pathname, bookRecurring]);
 
   const getActiveTabProps = (path) => {
     // Treat "/" as overview, otherwise match exactly

@@ -712,8 +712,10 @@ ${state.aiKnowledgeBase?.find(d => d.id === activeDocId) ? `\n--- ACTIVE REFEREN
                     }
                     const newExpense = {
                         id: Date.now(),
+                        name: category,
                         amount,
                         category,
+                        account: 'Personal',
                         date: toLocalDateStr()
                     };
                     state.setExpenses(prev => [...prev, newExpense]);

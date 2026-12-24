@@ -383,6 +383,7 @@
   }
 
   .mobile-card-row.footer-row {
+    flex-wrap: wrap; /* keeps the delete button on screen on narrow phones */
     border-top: 1px dashed rgba(255, 255, 255, 0.06);
     padding-top: 8px;
     font-size: 0.8rem;

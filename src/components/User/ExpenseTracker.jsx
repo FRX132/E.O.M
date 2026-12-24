@@ -24,6 +24,16 @@ const PILL_COLORS = {
 
 const ASSET_TYPES = ['Bank', 'Cash', 'Stock', 'Crypto', 'Investment', 'Other'];
 
+const DEFAULT_LIMITS = { daily: 50, weekly: 350, monthly: 2000, yearly: 24000 };
+
+const toAmount = (value) => parseFloat(value) || 0;
+
+// Entries can use a category that is not (or no longer) in the list, e.g. after
+// deleting it or when the AI assistant added the expense. Keep it selectable,
+// otherwise the select silently shows the first category instead.
+const withCurrentCategory = (categories, current) =>
+  categories.includes(current) ? categories : [current || '', ...categories];
+
 export default function ExpenseTracker() {
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
@@ -60,28 +70,35 @@ export default function ExpenseTracker() {
       dueDate: '', // For bills
       recurrence: 'None'
     };
-    setExpenses([...expenses, newEntry]);
+    setExpenses(prev => [...prev, newEntry]);
   };
 
   const deleteRow = (id) => {
-    setExpenses(expenses.filter(e => e.id !== id));
+    setExpenses(prev => prev.filter(e => e.id !== id));
   };
 
   const updateRow = (id, field, value) => {
-    setExpenses(expenses.map(e => e.id === id ? { ...e, [field]: value } : e));
+    setExpenses(prev => prev.map(e => {
+      if (e.id !== id) return e;
+      const updated = { ...e, [field]: value };
+      // A new date also sets a new day of the month for future bookings
+      if (field === 'date') delete updated.recurrenceDay;
+      if (field === 'dueDate') delete updated.dueDay;
+      return updated;
+    }));
   };
 
-  const deleteAsset = (id) => setAssets(assets.filter(a => a.id !== id));
+  const deleteAsset = (id) => setAssets(prev => prev.filter(a => a.id !== id));
 
   const updateAsset = (id, field, value) => {
-    setAssets(assets.map(a => {
+    setAssets(prev => prev.map(a => {
       if (a.id === id) {
         const updated = { ...a, [field]: value };
         if (field === 'amount') {
-          const initial = a.initialAmount !== undefined ? a.initialAmount : a.amount;
-          const diff = value - initial;
-          updated.change = initial !== 0 ? (diff / initial) * 100 : 0;
-          if (a.initialAmount === undefined) updated.initialAmount = a.amount; // Store first legacy baseline
+          // New assets start at 0, so the first real value is the baseline for % change
+          const initial = a.initialAmount || a.amount || value;
+          updated.initialAmount = initial;
+          updated.change = initial ? ((value - initial) / Math.abs(initial)) * 100 : 0;
         }
         return updated;
       }
@@ -91,7 +108,7 @@ export default function ExpenseTracker() {
 
   const addAsset = () => {
     const newAsset = { id: Date.now(), name: 'New Asset', type: 'Bank', amount: 0.00, initialAmount: 0.00, change: 0 };
-    setAssets([...assets, newAsset]);
+    setAssets(prev => [...prev, newAsset]);
   };
 
   const addCategory = () => {
@@ -137,11 +154,12 @@ export default function ExpenseTracker() {
   }, [monthlyTotals]);
 
   const limits = useMemo(() => {
-    return financeSettings.limits || { daily: 50, weekly: 350, monthly: 2000, yearly: 24000 };
+    return { ...DEFAULT_LIMITS, ...financeSettings.limits };
   }, [financeSettings.limits]);
 
   const budgetProgressMonthly = useMemo(() => {
-    return Math.min(100, (currentMonthTotal / limits.monthly) * 100);
+    if (limits.monthly <= 0) return currentMonthTotal > 0 ? 100 : 0;
+    return Math.max(0, Math.min(100, (currentMonthTotal / limits.monthly) * 100));
   }, [currentMonthTotal, limits.monthly]);
 
   const totalWealth = useMemo(() => {
@@ -149,17 +167,18 @@ export default function ExpenseTracker() {
   }, [assets]);
 
   const filteredExpenses = useMemo(() => {
+    // Compare YYYY-MM-DD strings: new Date('YYYY-MM-DD') is UTC and can be off by a day
+    const today = toLocalDateStr();
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 6);
+    const weekStart = toLocalDateStr(weekAgo);
+
     return (expenses || []).filter(exp => {
       if (activeTab === 'All') return true;
-      const expDate = new Date(exp.date);
-      const now = new Date();
-      if (activeTab === 'Today') return expDate.toDateString() === now.toDateString();
-      if (activeTab === 'This week') {
-        const weekAgo = new Date();
-        weekAgo.setDate(now.getDate() - 7);
-        return expDate >= weekAgo;
-      }
-      if (activeTab === 'This month') return expDate.getMonth() === now.getMonth() && expDate.getFullYear() === now.getFullYear();
+      const date = String(exp.date || '');
+      if (activeTab === 'Today') return date === today;
+      if (activeTab === 'This week') return date >= weekStart && date <= today;
+      if (activeTab === 'This month') return date.slice(0, 7) === today.slice(0, 7);
       return true;
     });
   }, [expenses, activeTab]);
@@ -198,7 +217,7 @@ export default function ExpenseTracker() {
                         onChange={e => setTempLimit(e.target.value)}
                         onBlur={() => {
                           const val = parseInt(tempLimit);
-                          if (!isNaN(val)) {
+                          if (!isNaN(val) && val >= 0) {
                             setFinanceSettings({
                               ...financeSettings,
                               limits: { ...limits, [timeframe.toLowerCase()]: val }
@@ -347,6 +366,10 @@ export default function ExpenseTracker() {
             </button>
           </div>
 
+          <p style={{ margin: 0, padding: '10px 20px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            ↻ Recurring entries are booked automatically when due. Edit the newest entry to change the series; set it to None or delete it to end the series.
+          </p>
+
           <div className="notion-table-wrapper desktop-only-table" style={{ overflowX: 'auto', padding: '0 20px 20px', minWidth: 0 }}>
             <table className="notion-table" style={{ minWidth: '1000px' }}>
               <thead>
@@ -364,7 +387,7 @@ export default function ExpenseTracker() {
               <tbody>
                 {filteredExpenses.map((expense) => (
                   <ExpenseRow
-                    key={`${expense.id}-${expense.name}-${expense.amount}-${expense.account}-${expense.category}-${expense.date}-${expense.recurrence}-${expense.dueDate}`}
+                    key={expense.id}
                     expense={expense}
                     categories={financeSettings.categories}
                     currency={currency}
@@ -373,7 +396,7 @@ export default function ExpenseTracker() {
                   />
                 ))}
                 <tr>
-                  <td colSpan="7">
+                  <td colSpan="8">
                     <button onClick={addRow} style={{ color: 'var(--text-muted)', fontSize: '0.85rem', padding: '15px 10px', width: '100%', textAlign: 'left' }}>
                       + New transaction entry
                     </button>
@@ -386,7 +409,7 @@ export default function ExpenseTracker() {
           <div className="finance-mobile-cards mobile-only-cards">
             {filteredExpenses.map((expense) => (
               <MobileExpenseCard
-                key={`mob-${expense.id}-${expense.name}-${expense.amount}-${expense.account}-${expense.category}-${expense.date}-${expense.recurrence}-${expense.dueDate}`}
+                key={expense.id}
                 expense={expense}
                 categories={financeSettings.categories}
                 currency={currency}
@@ -438,7 +461,7 @@ export default function ExpenseTracker() {
                 <tbody>
                   {assets.map((asset) => (
                     <AssetRow
-                      key={`${asset.id}-${asset.name}-${asset.amount}-${asset.type}`}
+                      key={asset.id}
                       asset={asset}
                       types={ASSET_TYPES}
                       currency={currency}
@@ -453,7 +476,7 @@ export default function ExpenseTracker() {
             <div className="finance-mobile-cards mobile-only-cards">
               {assets.map((asset) => (
                 <MobileAssetCard
-                  key={`mob-asset-${asset.id}-${asset.name}-${asset.amount}-${asset.type}`}
+                  key={asset.id}
                   asset={asset}
                   types={ASSET_TYPES}
                   currency={currency}
@@ -475,65 +498,78 @@ export default function ExpenseTracker() {
 
 // ── Memoized Child Components to Eliminate Mobile WebView Typing Lag ──
 
-const ExpenseRow = React.memo(({ expense, categories, currency, updateRow, deleteRow }) => {
-  const [name, setName] = useState(expense.name);
-  const [amount, setAmount] = useState(expense.amount);
-  const [account, setAccount] = useState(expense.account);
+// Keeps typed text local and saves it once on blur/Enter (Escape discards it).
+// Rows therefore stay mounted while editing, so Tab and the next click keep working.
+function DraftInput({ value, onCommit, parse, required, ...props }) {
+  const [draft, setDraft] = useState(null); // null = not being edited
 
-  const handleBlur = (field, value) => {
-    if (expense[field] !== value) {
-      updateRow(expense.id, field, value);
-    }
+  const handleBlur = () => {
+    if (draft === null) return;
+    setDraft(null);
+    if (required && draft === '') return;
+    const next = parse ? parse(draft) : draft;
+    if (next !== value) onCommit(next);
   };
 
   return (
+    <input
+      {...props}
+      value={draft ?? value ?? ''}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={handleBlur}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.target.blur();
+        if (e.key === 'Escape') setDraft(null);
+      }}
+    />
+  );
+}
+
+const ExpenseRow = React.memo(({ expense, categories, currency, updateRow, deleteRow }) => {
+  return (
     <tr>
       <td>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => handleBlur('name', name)}
-          onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+        <DraftInput
+          value={expense.name}
+          onCommit={(value) => updateRow(expense.id, 'name', value)}
           style={{ background: 'transparent', border: 'none', color: 'inherit', width: '100%', outline: 'none' }}
         />
       </td>
       <td>
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <span style={{ color: 'var(--text-muted)', marginRight: '4px' }}>{currency}</span>
-          <input
+          <DraftInput
             type="number"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onBlur={() => handleBlur('amount', parseFloat(amount) || 0)}
-            onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+            value={expense.amount}
+            onCommit={(value) => updateRow(expense.id, 'amount', value)}
+            parse={toAmount}
             style={{ background: 'transparent', border: 'none', color: 'inherit', width: '80px', outline: 'none', fontWeight: 600 }}
           />
         </div>
       </td>
       <td>
         <select
-          value={expense.category}
+          value={expense.category || ''}
           onChange={(e) => updateRow(expense.id, 'category', e.target.value)}
           className={`pill ${PILL_COLORS[expense.category] || 'blue'}`}
           style={{ border: 'none', appearance: 'none', outline: 'none', width: '100%' }}
         >
-          {categories.map(c => <option key={c} value={c}>{c}</option>)}
+          {withCurrentCategory(categories, expense.category).map(c => <option key={c} value={c}>{c || 'Uncategorized'}</option>)}
         </select>
       </td>
       <td>
-        <input
-          value={account}
-          onChange={(e) => setAccount(e.target.value)}
-          onBlur={() => handleBlur('account', account)}
-          onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+        <DraftInput
+          value={expense.account}
+          onCommit={(value) => updateRow(expense.id, 'account', value)}
           style={{ background: 'transparent', border: 'none', color: 'inherit', width: '100%', outline: 'none', fontSize: '0.85rem' }}
         />
       </td>
       <td>
-        <input
+        <DraftInput
           type="date"
           value={expense.date}
-          onChange={(e) => updateRow(expense.id, 'date', e.target.value)}
+          onCommit={(value) => updateRow(expense.id, 'date', value)}
+          required
           style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '0.8rem', outline: 'none' }}
         />
       </td>
@@ -551,10 +587,10 @@ const ExpenseRow = React.memo(({ expense, categories, currency, updateRow, delet
         </select>
       </td>
       <td>
-        <input
+        <DraftInput
           type="date"
           value={expense.dueDate || ''}
-          onChange={(e) => updateRow(expense.id, 'dueDate', e.target.value)}
+          onCommit={(value) => updateRow(expense.id, 'dueDate', value)}
           style={{
             background: expense.dueDate ? 'rgba(var(--primary-rgb), 0.1)' : 'transparent',
             border: 'none',
@@ -576,23 +612,12 @@ const ExpenseRow = React.memo(({ expense, categories, currency, updateRow, delet
 ExpenseRow.displayName = 'ExpenseRow';
 
 const AssetRow = React.memo(({ asset, types, currency, updateAsset, deleteAsset }) => {
-  const [name, setName] = useState(asset.name);
-  const [amount, setAmount] = useState(asset.amount);
-
-  const handleBlur = (field, value) => {
-    if (asset[field] !== value) {
-      updateAsset(asset.id, field, value);
-    }
-  };
-
   return (
     <tr>
       <td>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => handleBlur('name', name)}
-          onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+        <DraftInput
+          value={asset.name}
+          onCommit={(value) => updateAsset(asset.id, 'name', value)}
           style={{ background: 'transparent', border: 'none', color: 'inherit', width: '100%', outline: 'none' }}
         />
       </td>
@@ -609,12 +634,11 @@ const AssetRow = React.memo(({ asset, types, currency, updateAsset, deleteAsset 
       <td>
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <span style={{ color: 'var(--text-muted)', marginRight: '4px' }}>{currency}</span>
-          <input
+          <DraftInput
             type="number"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onBlur={() => handleBlur('amount', parseFloat(amount) || 0)}
-            onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+            value={asset.amount}
+            onCommit={(value) => updateAsset(asset.id, 'amount', value)}
+            parse={toAmount}
             style={{ background: 'transparent', border: 'none', color: 'inherit', maxWidth: '100px', outline: 'none', fontWeight: 600 }}
           />
         </div>
@@ -622,11 +646,11 @@ const AssetRow = React.memo(({ asset, types, currency, updateAsset, deleteAsset 
       <td>
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           <span style={{
-            color: asset.change >= 0 ? 'var(--green-text)' : 'var(--red-text)',
+            color: (asset.change || 0) >= 0 ? 'var(--green-text)' : 'var(--red-text)',
             fontWeight: 800,
             fontSize: '0.9rem'
           }}>
-            {asset.change >= 0 ? '+' : ''}{asset.change?.toFixed(1)}%
+            {(asset.change || 0) >= 0 ? '+' : ''}{(asset.change || 0).toFixed(1)}%
           </span>
         </div>
       </td>
@@ -640,54 +664,39 @@ const AssetRow = React.memo(({ asset, types, currency, updateAsset, deleteAsset 
 AssetRow.displayName = 'AssetRow';
 
 const MobileExpenseCard = React.memo(({ expense, categories, currency, updateRow, deleteRow }) => {
-  const [name, setName] = useState(expense.name);
-  const [amount, setAmount] = useState(expense.amount);
-  const [account, setAccount] = useState(expense.account);
-
-  const handleBlur = (field, value) => {
-    if (expense[field] !== value) {
-      updateRow(expense.id, field, value);
-    }
-  };
-
   return (
     <div className="finance-mobile-card">
       <div className="mobile-card-row primary-row">
-        <input
+        <DraftInput
           className="mobile-card-title-input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => handleBlur('name', name)}
-          onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+          value={expense.name}
+          onCommit={(value) => updateRow(expense.id, 'name', value)}
           placeholder="Expense title..."
         />
         <div className="mobile-card-amount">
           <span style={{ color: 'var(--text-muted)', marginRight: '2px' }}>{currency}</span>
-          <input
+          <DraftInput
             type="number"
             className="mobile-card-amount-input"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onBlur={() => handleBlur('amount', parseFloat(amount) || 0)}
-            onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+            value={expense.amount}
+            onCommit={(value) => updateRow(expense.id, 'amount', value)}
+            parse={toAmount}
           />
         </div>
       </div>
 
       <div className="mobile-card-row tags-row">
         <select
-          value={expense.category}
+          value={expense.category || ''}
           onChange={(e) => updateRow(expense.id, 'category', e.target.value)}
           className={`pill ${PILL_COLORS[expense.category] || 'blue'} mobile-select`}
         >
-          {categories.map(c => <option key={c} value={c}>{c}</option>)}
+          {withCurrentCategory(categories, expense.category).map(c => <option key={c} value={c}>{c || 'Uncategorized'}</option>)}
         </select>
-        <input
+        <DraftInput
           className="mobile-account-input"
-          value={account}
-          onChange={(e) => setAccount(e.target.value)}
-          onBlur={() => handleBlur('account', account)}
-          onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+          value={expense.account}
+          onCommit={(value) => updateRow(expense.id, 'account', value)}
           placeholder="Account..."
         />
         <select
@@ -706,18 +715,19 @@ const MobileExpenseCard = React.memo(({ expense, categories, currency, updateRow
       <div className="mobile-card-row footer-row">
         <div className="mobile-date-field">
           <span className="mobile-date-label">Trans:</span>
-          <input
+          <DraftInput
             type="date"
             value={expense.date}
-            onChange={(e) => updateRow(expense.id, 'date', e.target.value)}
+            onCommit={(value) => updateRow(expense.id, 'date', value)}
+            required
           />
         </div>
         <div className="mobile-date-field">
           <span className="mobile-date-label">Due:</span>
-          <input
+          <DraftInput
             type="date"
             value={expense.dueDate || ''}
-            onChange={(e) => updateRow(expense.id, 'dueDate', e.target.value)}
+            onCommit={(value) => updateRow(expense.id, 'dueDate', value)}
           />
         </div>
         <button
@@ -735,24 +745,13 @@ const MobileExpenseCard = React.memo(({ expense, categories, currency, updateRow
 MobileExpenseCard.displayName = 'MobileExpenseCard';
 
 const MobileAssetCard = React.memo(({ asset, types, currency, updateAsset, deleteAsset }) => {
-  const [name, setName] = useState(asset.name);
-  const [amount, setAmount] = useState(asset.amount);
-
-  const handleBlur = (field, value) => {
-    if (asset[field] !== value) {
-      updateAsset(asset.id, field, value);
-    }
-  };
-
   return (
     <div className="finance-mobile-card">
       <div className="mobile-card-row primary-row">
-        <input
+        <DraftInput
           className="mobile-card-title-input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => handleBlur('name', name)}
-          onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+          value={asset.name}
+          onCommit={(value) => updateAsset(asset.id, 'name', value)}
           placeholder="Asset name..."
         />
         <select
@@ -767,17 +766,16 @@ const MobileAssetCard = React.memo(({ asset, types, currency, updateAsset, delet
       <div className="mobile-card-row footer-row" style={{ marginTop: '8px' }}>
         <div className="mobile-card-amount">
           <span style={{ color: 'var(--text-muted)', marginRight: '2px' }}>{currency}</span>
-          <input
+          <DraftInput
             type="number"
             className="mobile-card-amount-input"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onBlur={() => handleBlur('amount', parseFloat(amount) || 0)}
-            onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+            value={asset.amount}
+            onCommit={(value) => updateAsset(asset.id, 'amount', value)}
+            parse={toAmount}
           />
         </div>
-        <span className={`mobile-change-badge ${asset.change >= 0 ? 'pos' : 'neg'}`}>
-          {asset.change >= 0 ? '+' : ''}{asset.change?.toFixed(1)}%
+        <span className={`mobile-change-badge ${(asset.change || 0) >= 0 ? 'pos' : 'neg'}`}>
+          {(asset.change || 0) >= 0 ? '+' : ''}{(asset.change || 0).toFixed(1)}%
         </span>
         <button
           onClick={() => deleteAsset(asset.id)}
