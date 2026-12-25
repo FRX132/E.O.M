@@ -2,7 +2,7 @@
   "name": "Escape Of Matrix OS",
   "short_name": "E.O.M OS",
   "description": "Gamified Life Planner OS",
-  "start_url": "/",
+  "start_url": "/app/",
   "display": "standalone",
   "background_color": "#0a0a0c",
   "theme_color": "#cca43b",

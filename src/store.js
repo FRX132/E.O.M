@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_NEWS_FEEDS } from './services/newsService';
 import { playXPChime, playLevelUpSound } from './services/soundService';
-import { calculateRank } from './constants';
+import { calculateRank, DEFAULT_WEB_APP_URL } from './constants';
 import { persistentStorage, onPersisted, onStorageError, requestPersistentStorage, getLastPersisted } from './services/persistentStorage';
 import { createProfileImageStorage, mergeImages, imagesKey } from './services/profileImageStorage';
 import { setupMaster } from './services/vaultCrypto';
@@ -70,7 +70,7 @@ const EMPTY_STATE = {
     heroImage: '',
     xp: 0,
     currencySymbol: '€',
-    webAppUrl: 'https://frx132.github.io/E.O.M/'
+    webAppUrl: DEFAULT_WEB_APP_URL
   },
   activeQuests: [], // [{ skillId, progress: 0, daysLeft: duration }]
   expenses: [],

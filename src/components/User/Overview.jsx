@@ -1007,7 +1007,7 @@ export default function Overview({ navigate }) {
                 <p className="empty-msg" style={{ padding: '20px 0' }}>No workout routines created yet.</p>
               )}
             </div>
-            <button className="card-action" onClick={() => navigate('/sporthub')}>Open Sport Hub</button>
+            <button className="card-action" onClick={() => navigate('/sport')}>Open Sport Hub</button>
           </div>
         );
       }

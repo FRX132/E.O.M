@@ -38,13 +38,13 @@ export default function CommandPalette({ isOpen, onClose }) {
       { category: 'Navigation', id: 'nav-goals', title: 'Goal Planner', subtitle: 'Weekly, monthly & annual goals', icon: '🎯', shortcut: 'G G', action: () => navigate('/goals') },
       { category: 'Navigation', id: 'nav-targets', title: 'Big Targets', subtitle: 'Major life milestones & achievements', icon: '🏆', shortcut: 'G B', action: () => navigate('/targets') },
       { category: 'Navigation', id: 'nav-fridge', title: 'Fridge Nutrition', subtitle: 'Ingredient inventory & recipes', icon: '🥗', shortcut: 'G N', action: () => navigate('/fridge') },
-      { category: 'Navigation', id: 'nav-assistant', title: 'AI Assistant', subtitle: 'Local AI chat & neural routing', icon: '🤖', shortcut: 'G A', action: () => navigate('/assistant') },
+      { category: 'Navigation', id: 'nav-assistant', title: 'AI Assistant', subtitle: 'Local AI chat & neural routing', icon: '🤖', shortcut: 'G A', action: () => navigate('/ai') },
       { category: 'Navigation', id: 'nav-canvas', title: 'Project Canvas', subtitle: 'Infinite node graph & mind mapping', icon: '🗺️', shortcut: 'G C', action: () => navigate('/canvas') },
       { category: 'Navigation', id: 'nav-journal', title: 'Daily Journal', subtitle: 'Reflections & private logs', icon: '📝', shortcut: 'G J', action: () => navigate('/journal') },
       { category: 'Navigation', id: 'nav-books', title: 'Library & Books', subtitle: 'Reading tracker & summaries', icon: '📚', shortcut: 'G L', action: () => navigate('/books') },
       { category: 'Navigation', id: 'nav-movies', title: 'Cinema & Media', subtitle: 'Movies, anime & series watchlist', icon: '🎬', shortcut: 'G S', action: () => navigate('/movies') },
       { category: 'Navigation', id: 'nav-skills', title: 'RPG Skill Tree', subtitle: 'Character development & stats', icon: '🛡️', shortcut: 'G K', action: () => navigate('/skills') },
-      { category: 'Navigation', id: 'nav-profile', title: 'System Settings', subtitle: 'Profile, credentials & sync options', icon: '⚙️', shortcut: 'G P', action: () => navigate('/profile') },
+      { category: 'Navigation', id: 'nav-profile', title: 'System Settings', subtitle: 'Profile, credentials & sync options', icon: '⚙️', shortcut: 'G P', action: () => navigate('/settings') },
 
       {
         category: 'Quick Actions',

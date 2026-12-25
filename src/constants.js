@@ -1,6 +1,14 @@
 import { RANK_TIERS, calculateRank, calculateXpWithPerks, getRankByCode } from './services/rankingService';
 export { RANK_TIERS, calculateRank, calculateXpWithPerks, getRankByCode };
 
+// Public web version, used for device sync links and QR codes
+export const DEFAULT_WEB_APP_URL = 'https://eom-preview.vercel.app/app/';
+// GitHub Pages is no longer online; saved profiles may still contain this address
+const RETIRED_WEB_APP_URL = 'https://frx132.github.io/E.O.M/';
+
+export const resolveWebAppUrl = (url) =>
+  !url || url === RETIRED_WEB_APP_URL ? DEFAULT_WEB_APP_URL : url;
+
 export const SKILL_DEF = [
   {
     id: 'core',

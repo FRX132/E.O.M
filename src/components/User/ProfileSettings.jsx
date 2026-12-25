@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../store';
-import { ALL_WIDGET_CONFIGS, DASHBOARD_PRESETS, DEFAULT_ORDER, LAYOUT_THEMES } from '../../constants';
+import { ALL_WIDGET_CONFIGS, DASHBOARD_PRESETS, DEFAULT_ORDER, DEFAULT_WEB_APP_URL, LAYOUT_THEMES, resolveWebAppUrl } from '../../constants';
 import '../Styles/Overview.css';
 import { toLocalDateStr } from '../../services/dateUtils';
 import { encryptSyncPayload, decryptSyncPayload, MIN_SYNC_PASSPHRASE_LENGTH } from '../../services/vaultCrypto';
@@ -52,6 +52,7 @@ const DATA_KEYS = [
 
 export default function ProfileSettings() {
   const profile = useStore(state => state.profile);
+  const webAppUrl = resolveWebAppUrl(profile.webAppUrl);
   const theme = useStore(state => state.theme);
   const toggleTheme = useStore(state => state.toggleTheme);
   const setProfile = useStore(state => state.setProfile);
@@ -1653,9 +1654,9 @@ export default function ProfileSettings() {
                     <input
                       type="text"
                       className="notion-input"
-                      value={profile.webAppUrl || ''}
+                      value={profile.webAppUrl === '' ? '' : webAppUrl}
                       onChange={(e) => setProfile({ webAppUrl: e.target.value })}
-                      placeholder="https://frx132.github.io/E.O.M/"
+                      placeholder={DEFAULT_WEB_APP_URL}
                     />
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
                       Used to construct the sync QR code for the public web version.
@@ -1762,7 +1763,7 @@ export default function ProfileSettings() {
                           <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 10px 0' }}>
                             {qrType === 'local'
                               ? `WiFi Sync URL: http://${localIp}:5173/?sync=${syncCode}`
-                              : `Web Sync URL: ${(profile.webAppUrl || 'https://frx132.github.io/E.O.M/').replace(/\/$/, '')}/?sync=${syncCode}`
+                              : `Web Sync URL: ${webAppUrl.replace(/\/$/, '')}/?sync=${syncCode}`
                             }
                           </p>
 
@@ -1771,7 +1772,7 @@ export default function ProfileSettings() {
                             onClick={() => {
                               const fullUrl = qrType === 'local'
                                 ? `http://${localIp}:5173/?sync=${syncCode}`
-                                : `${profile.webAppUrl || 'https://frx132.github.io/E.O.M/'}?sync=${syncCode}`;
+                                : `${webAppUrl.replace(/\/$/, '')}/?sync=${syncCode}`;
                               navigator.clipboard.writeText(fullUrl);
                               alert('Sync Link copied!');
                             }}
@@ -1787,7 +1788,7 @@ export default function ProfileSettings() {
                             src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
                               qrType === 'local'
                                 ? `http://${localIp}:5173/?sync=${syncCode}`
-                                : `${profile.webAppUrl || 'https://frx132.github.io/E.O.M/'}?sync=${syncCode}`
+                                : `${webAppUrl.replace(/\/$/, '')}/?sync=${syncCode}`
                             )}`}
                             alt="Sync QR Code"
                             style={{ borderRadius: '6px', background: '#fff', padding: '4px', width: '100px', height: '100px', display: 'block' }}

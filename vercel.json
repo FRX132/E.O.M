@@ -34,6 +34,16 @@
       "source": "/documentary",
       "destination": "/Documentary.html",
       "permanent": false
+    },
+    {
+      "source": "/Documentary",
+      "destination": "/Documentary.html",
+      "permanent": false
+    },
+    {
+      "source": "/docs",
+      "destination": "/Documentary.html",
+      "permanent": false
     }
   ],
   "rewrites": [

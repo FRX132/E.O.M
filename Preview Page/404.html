@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found, E.O.M</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/icon.png">
+  <link rel="stylesheet" href="/landing.css">
+  <script>
+    // The app routes behind a hash, so /app/habits has to become /app/#/habits
+    const appPage = location.pathname.match(/^\/app\/([\w-]+)\/?$/);
+    if (appPage) location.replace('/app/' + location.search + '#/' + appPage[1]);
+  </script>
+</head>
+<body>
+  <main class="section">
+    <h1 class="not-found-title">This page doesn’t exist</h1>
+    <p class="lead">The address may be mistyped, or the page has moved.</p>
+    <div class="button-row">
+      <a class="button button-gold" href="/">Go to the start page</a>
+      <a class="button button-gold" href="/app/">Open the app</a>
+    </div>
+  </main>
+</body>
+</html>

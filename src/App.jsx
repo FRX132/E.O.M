@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useStore, whenHydrated } from './store';
 import { flushStorage } from './services/persistentStorage';
 import { isEncryptedSyncPayload, decryptSyncPayload } from './services/vaultCrypto';
@@ -622,6 +622,7 @@ function App() {
               <Route path="/editor" element={<Editor />} />
               <Route path="/ai" element={<AIAssistant />} />
               <Route path="/timetable" element={<Timetable />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </React.Suspense>
         </div>
