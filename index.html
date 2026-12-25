@@ -2,6 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Returning visitors get this page from the service worker for every /app/ address.
+      // The router only reads the hash, so /app/habits has to become /app/#/habits.
+      // This runs before the assets load because their paths are relative.
+      const appPage = location.pathname.match(/^\/app\/([\w-]+)\/?$/);
+      if (appPage) location.replace('/app/' + location.search + '#/' + appPage[1]);
+    </script>
     <meta name="theme-color" content="#111111" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
