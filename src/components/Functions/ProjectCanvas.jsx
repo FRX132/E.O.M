@@ -453,7 +453,7 @@ const JournalNode = ({ data }) => {
           fontWeight: 'bold',
           border: '1px solid rgba(99, 102, 241, 0.4)'
         }}>
-          {data.mood || 'Reflection'}
+          {data.mood?.label || data.mood || 'Reflection'}
         </span>
       </div>
 

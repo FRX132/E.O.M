@@ -55,6 +55,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Keep vendor CSS in import order, otherwise Bootstrap loads last and overrides the app styles.
+          if (id.endsWith('.css')) return undefined;
           if (id.includes('node_modules')) {
             // React first: otherwise it is pulled into whichever manual chunk needs it
             // (it ended up in vendor-3d-globe, so the 1.8 MB globe loaded on every start).
